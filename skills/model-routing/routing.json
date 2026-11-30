@@ -1,7 +1,13 @@
 {
-  "version": 1,
-  "objective": "best quality per task class",
+  "version": 2,
+  "objective": "best quality per task; Devin is the top tier, used only when the task needs it",
   "uncertain_class": "deep_reasoning",
+  "ttl_hours": {
+    "quota": 24,
+    "auth": 24,
+    "model_unavailable": 24,
+    "rate_limit": 0.25
+  },
   "classes": {
     "quick_edit": "A small, mechanical or fully specified change: a rename, a one-file fix, formatting, boilerplate, or a simple lookup or search.",
     "implementation": "Write or change working code for a feature or bug fix of normal scope, across a few files, with tests.",
@@ -11,263 +17,420 @@
     "writing": "Prose for people: docs, READMEs, emails, posts, copy, or explanations.",
     "visual": "Work driven by screenshots, images, UI layout or computer use."
   },
+  "difficulty_levels": [
+    "Trivial: one obvious step.",
+    "Small: a few steps, little risk.",
+    "Moderate: normal engineering work a strong model finishes in one sitting.",
+    "Hard: subtle, risky or multi-part work where mistakes are costly.",
+    "Frontier: long-horizon autonomous engineering across many files or systems, with repeated build-test-fix cycles."
+  ],
+  "escalation": {
+    "classes": [
+      "implementation",
+      "deep_reasoning",
+      "long_context"
+    ],
+    "min_difficulty": 3.0,
+    "min_long_horizon": 0.8,
+    "ladder": [
+      {
+        "via": "devin",
+        "model": "devin-cloud",
+        "why": "Devin Cloud: autonomous long-horizon engineer with its own machine; the top tier."
+      },
+      {
+        "via": "devin",
+        "model": "swe-2-1-max",
+        "why": "Devin's strongest local model (SWE-2.1 Max) when a cloud session is not available."
+      }
+    ]
+  },
+  "cross_host_order": [
+    "claude",
+    "codex",
+    "cursor"
+  ],
+  "always_available": [
+    {
+      "via": "cursor",
+      "model": "grok-4.7-high",
+      "why": "Included in the personal Cursor plan, so it can always run."
+    },
+    {
+      "via": "devin",
+      "model": "swe-2-flash-medium",
+      "why": "Free Devin model: the last resort that is always available."
+    }
+  ],
   "hosts": {
     "claude": {
-      "quick_edit": {
-        "model": "claude-sonnet-5-5"
-      },
-      "implementation": {
-        "model": "claude-opus-5-5"
-      },
-      "deep_reasoning": {
-        "model": "claude-fable-5-2",
-        "fallbacks": [
-          {
-            "model": "claude-opus-5-5"
-          }
-        ]
-      },
-      "long_context": {
-        "model": "claude-opus-5-5"
-      },
-      "review": {
-        "model": "claude-opus-5-5"
-      },
-      "writing": {
-        "model": "claude-fable-5-2",
-        "fallbacks": [
-          {
-            "model": "claude-opus-5-5"
-          }
-        ]
-      },
-      "visual": {
-        "model": "claude-opus-5-5"
-      }
+      "quick_edit": [
+        {
+          "model": "claude-sonnet-5-5",
+          "why": "Fast and precise for small, well-specified edits."
+        },
+        {
+          "model": "claude-opus-5-5",
+          "why": "Stronger fallback when Sonnet can't run."
+        }
+      ],
+      "implementation": [
+        {
+          "model": "claude-opus-5-5",
+          "why": "Most reliable Claude coder for multi-file changes with tests."
+        },
+        {
+          "model": "claude-fable-5-2",
+          "why": "Stronger reasoning if Opus is out."
+        },
+        {
+          "model": "claude-sonnet-5-5",
+          "why": "Capable, cheaper fallback."
+        }
+      ],
+      "deep_reasoning": [
+        {
+          "model": "claude-fable-5-2",
+          "why": "Strongest Claude reasoning for design, hard debugging and trade-offs."
+        },
+        {
+          "model": "claude-opus-5-5",
+          "why": "Next-strongest reasoner."
+        }
+      ],
+      "long_context": [
+        {
+          "model": "claude-opus-5-5",
+          "why": "1M context and steady recall across many files."
+        },
+        {
+          "model": "claude-fable-5-2",
+          "why": "Also 1M context; stronger but slower."
+        }
+      ],
+      "review": [
+        {
+          "model": "claude-opus-5-5",
+          "why": "Careful, thorough reviewer."
+        },
+        {
+          "model": "claude-fable-5-2",
+          "why": "Deeper second pass if Opus is out."
+        }
+      ],
+      "writing": [
+        {
+          "model": "claude-fable-5-2",
+          "why": "Best prose and tone."
+        },
+        {
+          "model": "claude-opus-5-5",
+          "why": "Strong writer fallback."
+        }
+      ],
+      "visual": [
+        {
+          "model": "claude-opus-5-5",
+          "why": "Best Claude vision and UI understanding."
+        },
+        {
+          "model": "claude-sonnet-5-5",
+          "why": "Faster vision fallback."
+        }
+      ]
     },
     "codex": {
-      "quick_edit": {
-        "model": "gpt-6.2-sol",
-        "effort": "medium"
-      },
-      "implementation": {
-        "model": "gpt-6.2-astra",
-        "effort": "high",
-        "fallbacks": [
-          {
-            "model": "gpt-6.2-sol",
-            "effort": "high"
-          }
-        ]
-      },
-      "deep_reasoning": {
-        "model": "gpt-6.2-astra",
-        "effort": "xhigh",
-        "fallbacks": [
-          {
-            "model": "gpt-6.2-sol",
-            "effort": "xhigh"
-          }
-        ]
-      },
-      "long_context": {
-        "model": "gpt-6.2-astra",
-        "effort": "high",
-        "fallbacks": [
-          {
-            "model": "gpt-6.2-sol",
-            "effort": "high"
-          }
-        ]
-      },
-      "review": {
-        "model": "gpt-6.2-astra",
-        "effort": "high",
-        "fallbacks": [
-          {
-            "model": "gpt-6.2-sol",
-            "effort": "high"
-          }
-        ]
-      },
-      "writing": {
-        "model": "gpt-6.2-astra",
-        "effort": "medium",
-        "fallbacks": [
-          {
-            "model": "gpt-6.2-sol",
-            "effort": "medium"
-          }
-        ]
-      },
-      "visual": {
-        "model": "gpt-6.1-terra",
-        "effort": "high",
-        "fallbacks": [
-          {
-            "model": "gpt-6.2-sol",
-            "effort": "high"
-          }
-        ]
-      }
+      "quick_edit": [
+        {
+          "model": "gpt-6.2-sol",
+          "effort": "medium",
+          "why": "Fast go-to model; medium effort is enough for small edits."
+        },
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "medium",
+          "why": "Stronger fallback at the same effort."
+        }
+      ],
+      "implementation": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "high",
+          "why": "Most capable OpenAI coder for complex changes."
+        },
+        {
+          "model": "gpt-6.2-sol",
+          "effort": "high",
+          "why": "Solid coder if Astra is out."
+        }
+      ],
+      "deep_reasoning": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "xhigh",
+          "why": "Top capability at the highest reasoning effort."
+        },
+        {
+          "model": "gpt-6.2-sol",
+          "effort": "xhigh",
+          "why": "Same effort on the everyday model."
+        }
+      ],
+      "long_context": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "high",
+          "why": "Holds large codebases and logs well."
+        },
+        {
+          "model": "gpt-6.2-sol",
+          "effort": "high",
+          "why": "Fallback with the same effort."
+        }
+      ],
+      "review": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "high",
+          "why": "Catches subtle bugs; high effort for thoroughness."
+        },
+        {
+          "model": "gpt-6.2-sol",
+          "effort": "high",
+          "why": "Fallback reviewer."
+        }
+      ],
+      "writing": [
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "medium",
+          "why": "Strong writer; medium effort keeps it quick."
+        },
+        {
+          "model": "gpt-6.2-sol",
+          "effort": "medium",
+          "why": "Fallback writer."
+        }
+      ],
+      "visual": [
+        {
+          "model": "gpt-6.1-terra",
+          "effort": "high",
+          "why": "Built for visual understanding and computer use."
+        },
+        {
+          "model": "gpt-6.2-astra",
+          "effort": "high",
+          "why": "General fallback with vision."
+        }
+      ]
     },
     "cursor": {
-      "quick_edit": {
-        "model": "composer-2.5",
-        "fallbacks": [
-          {
-            "model": "grok-4.7-low"
-          }
-        ]
-      },
-      "implementation": {
-        "model": "gpt-5.3-codex-high",
-        "fallbacks": [
-          {
-            "model": "grok-4.7-high"
-          },
-          {
-            "model": "composer-2.5"
-          }
-        ]
-      },
-      "deep_reasoning": {
-        "model": "claude-fable-5-2-xhigh",
-        "fallbacks": [
-          {
-            "model": "claude-opus-5-5-high"
-          },
-          {
-            "model": "grok-4.7-xhigh"
-          }
-        ]
-      },
-      "long_context": {
-        "model": "gpt-5.6-sol-high",
-        "fallbacks": [
-          {
-            "model": "grok-4.7-high"
-          }
-        ]
-      },
-      "review": {
-        "model": "claude-opus-5-5-high",
-        "alternate": {
-          "model": "gpt-5.6-sol-xhigh",
-          "fallbacks": [
+      "quick_edit": [
+        {
+          "model": "composer-2.5",
+          "why": "Cursor's fast in-editor model, made for quick edits."
+        },
+        {
+          "model": "grok-4.7-low",
+          "why": "Fast Grok fallback at low effort."
+        }
+      ],
+      "implementation": [
+        {
+          "model": "gpt-5.3-codex-high",
+          "why": "Coding-tuned model at high effort."
+        },
+        {
+          "model": "claude-opus-5-5-high",
+          "why": "Strong multi-file coder."
+        },
+        {
+          "model": "grok-4.7-high",
+          "why": "Included in the plan; high effort."
+        }
+      ],
+      "deep_reasoning": [
+        {
+          "model": "claude-fable-5-2-xhigh",
+          "why": "Strongest reasoning at extra-high effort."
+        },
+        {
+          "model": "claude-opus-5-5-high",
+          "why": "Next-strongest reasoner."
+        },
+        {
+          "model": "grok-4.7-xhigh",
+          "why": "Best included model at extra-high effort."
+        }
+      ],
+      "long_context": [
+        {
+          "model": "gpt-5.6-sol-high",
+          "why": "1M context."
+        },
+        {
+          "model": "grok-4.7-high",
+          "why": "256K context, included in the plan."
+        }
+      ],
+      "review": [
+        {
+          "model": "claude-opus-5-5-high",
+          "why": "Thorough reviewer.",
+          "alternate": [
             {
-              "model": "grok-4.7-xhigh"
+              "model": "gpt-5.6-sol-xhigh",
+              "why": "Keeps a Claude-written change away from a Claude reviewer."
+            },
+            {
+              "model": "grok-4.7-xhigh",
+              "why": "Non-Claude, included in the plan."
             }
           ]
         },
-        "fallbacks": [
-          {
-            "model": "gpt-5.6-sol-xhigh"
-          },
-          {
-            "model": "grok-4.7-xhigh"
-          }
-        ]
-      },
-      "writing": {
-        "model": "claude-fable-5-2-high",
-        "fallbacks": [
-          {
-            "model": "claude-opus-5-5-high"
-          },
-          {
-            "model": "grok-4.7-high"
-          }
-        ]
-      },
-      "visual": {
-        "model": "claude-opus-5-5-high",
-        "fallbacks": [
-          {
-            "model": "gemini-4-argon-high"
-          },
-          {
-            "model": "grok-4.7-high"
-          }
-        ]
-      }
+        {
+          "model": "gpt-5.6-sol-xhigh",
+          "why": "Different family, extra-high effort."
+        },
+        {
+          "model": "grok-4.7-xhigh",
+          "why": "Included in the plan."
+        }
+      ],
+      "writing": [
+        {
+          "model": "claude-fable-5-2-high",
+          "why": "Best prose."
+        },
+        {
+          "model": "claude-opus-5-5-high",
+          "why": "Strong writer."
+        },
+        {
+          "model": "grok-4.7-high",
+          "why": "Included in the plan."
+        }
+      ],
+      "visual": [
+        {
+          "model": "claude-opus-5-5-high",
+          "why": "Best vision in Cursor."
+        },
+        {
+          "model": "gemini-4-argon-high",
+          "why": "Strong multimodal fallback."
+        },
+        {
+          "model": "grok-4.7-high",
+          "why": "Included in the plan."
+        }
+      ]
     },
     "screddy": {
-      "quick_edit": {
-        "provider": "grok",
-        "model": "grok-4.7",
-        "fallbacks": [
-          {
-            "provider": "claudeAgent",
-            "model": "claude-sonnet-5-5"
-          }
-        ]
-      },
-      "implementation": {
-        "provider": "codex",
-        "model": "gpt-6.2-astra",
-        "fallbacks": [
-          {
-            "provider": "claudeAgent",
-            "model": "claude-opus-5-5"
-          }
-        ]
-      },
-      "deep_reasoning": {
-        "provider": "claudeAgent",
-        "model": "claude-fable-5-2",
-        "fallbacks": [
-          {
-            "provider": "claudeAgent",
-            "model": "claude-opus-5-5"
-          }
-        ]
-      },
-      "long_context": {
-        "provider": "claudeAgent",
-        "model": "claude-opus-5-5"
-      },
-      "review": {
-        "provider": "claudeAgent",
-        "model": "claude-opus-5-5",
-        "alternate": {
+      "quick_edit": [
+        {
+          "provider": "grok",
+          "model": "grok-4.7",
+          "why": "Fast and included."
+        },
+        {
+          "provider": "claudeAgent",
+          "model": "claude-sonnet-5-5",
+          "why": "Precise fallback."
+        }
+      ],
+      "implementation": [
+        {
           "provider": "codex",
           "model": "gpt-6.2-astra",
-          "fallbacks": [
+          "why": "Most capable coder available in Screddy's IDE."
+        },
+        {
+          "provider": "claudeAgent",
+          "model": "claude-opus-5-5",
+          "why": "Strong coder if Codex is out."
+        }
+      ],
+      "deep_reasoning": [
+        {
+          "provider": "claudeAgent",
+          "model": "claude-fable-5-2",
+          "why": "Strongest reasoning."
+        },
+        {
+          "provider": "claudeAgent",
+          "model": "claude-opus-5-5",
+          "why": "Next-strongest."
+        }
+      ],
+      "long_context": [
+        {
+          "provider": "claudeAgent",
+          "model": "claude-opus-5-5",
+          "why": "1M context."
+        },
+        {
+          "provider": "codex",
+          "model": "gpt-6.2-astra",
+          "why": "Large-context fallback."
+        }
+      ],
+      "review": [
+        {
+          "provider": "claudeAgent",
+          "model": "claude-opus-5-5",
+          "why": "Thorough reviewer.",
+          "alternate": [
+            {
+              "provider": "codex",
+              "model": "gpt-6.2-astra",
+              "why": "Non-Claude reviewer for Claude-written work."
+            },
             {
               "provider": "grok",
-              "model": "grok-4.7"
+              "model": "grok-4.7",
+              "why": "Non-Claude fallback."
             }
           ]
+        },
+        {
+          "provider": "codex",
+          "model": "gpt-6.2-astra",
+          "why": "Different-family reviewer."
         }
-      },
-      "writing": {
-        "provider": "claudeAgent",
-        "model": "claude-fable-5-2",
-        "fallbacks": [
-          {
-            "provider": "claudeAgent",
-            "model": "claude-opus-5-5"
-          }
-        ]
-      },
-      "visual": {
-        "provider": "codex",
-        "model": "gpt-6.1-terra",
-        "fallbacks": [
-          {
-            "provider": "claudeAgent",
-            "model": "claude-opus-5-5"
-          }
-        ]
-      }
-    }
+      ],
+      "writing": [
+        {
+          "provider": "claudeAgent",
+          "model": "claude-fable-5-2",
+          "why": "Best prose."
+        },
+        {
+          "provider": "claudeAgent",
+          "model": "claude-opus-5-5",
+          "why": "Strong writer."
+        }
+      ],
+      "visual": [
+        {
+          "provider": "codex",
+          "model": "gpt-6.1-terra",
+          "why": "Built for visual and computer-use work."
+        },
+        {
+          "provider": "claudeAgent",
+          "model": "claude-opus-5-5",
+          "why": "Strong vision fallback."
+        }
+      ]
+    },
+    "devin": {}
   },
   "claude_agent_aliases": {
     "claude-sonnet-5-5": "sonnet",
     "claude-opus-5-5": "opus",
     "claude-fable-5-2": "fable",
     "claude-haiku-5-5": "haiku"
-  },
-  "availability_ttl_hours": 24
+  }
 }
