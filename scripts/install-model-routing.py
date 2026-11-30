@@ -31,8 +31,11 @@ Keep this session on its own model. Before you delegate a sub-task to another mo
 (a subagent, a headless CLI run, a cloud agent, a Screddy IDE thread), run
 `route-model route --host {host} --task "<the brief>"` and use the `model` it prints (plus `effort`
 for Codex, `provider` for Screddy IDE). The pick comes from one JEV judgment, for best quality per
-task, and is logged to ~/.local/state/model-routing/routing.jsonl. Read the `model-routing` skill for
-the table and the one-step `route-model run`."""
+task, and is logged to ~/.local/state/model-routing/routing.jsonl. Prefer the one-step
+`route-model run --host {host} --task "<the brief>"`: it walks a best-first ladder across providers,
+so an out-of-credits, quota, rate-limit or auth failure moves the task to the next model instead of
+failing. Devin is the top tier for hard, long-horizon engineering (JEV decides; `--escalate` forces it
+after cheaper tiers failed). Read the `model-routing` skill for the ladders and the why."""
 
 
 def backup(path):
@@ -126,6 +129,23 @@ def write_cursor_rule(home, report, check):
     return True
 
 
+def provision_devin(home, report, check):
+    """Expose the Devin CLI Screddy's IDE installed as ~/.local/bin/devin, so routing can reach it."""
+    link_path = home / ".local/bin/devin"
+    on_path = shutil.which("devin") if home == Path.home() else None
+    if link_path.exists() or (on_path and Path(on_path) != link_path):
+        return
+    builds = sorted(home.glob(".screddys-ide/tools/devin/*/*/bin/devin"),
+                    key=lambda p: [int(x) if x.isdigit() else 0 for x in p.parts[-4].split(".")])
+    if not builds:
+        report.append("note: no Devin CLI on this machine; Devin rungs will be skipped at runtime")
+        return
+    if check:
+        report.append(f"note: Devin CLI not linked yet ({builds[-1]})")
+        return
+    link(builds[-1], link_path, report)
+
+
 def install(home, check):
     report, ok = [], True
     dest = home / ".local/share/model-routing/skill"
@@ -162,6 +182,7 @@ def install(home, check):
         ok &= bin_link.is_symlink()
     else:
         link(dest / "scripts/route_model.py", bin_link, report)
+    provision_devin(home, report, check)
     for profile in claude_profiles(home):
         ok &= register_hook(profile, report, check)
     ok &= write_cursor_rule(home, report, check)
