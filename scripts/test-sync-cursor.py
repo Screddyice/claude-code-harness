@@ -40,6 +40,10 @@ class SyncCursorTests(unittest.TestCase):
             "with-helper": {"type": "http", "url": "https://helper.example/mcp",
                             "headersHelper": "mcp-headers.py x-api-key SOME_KEY"},
             "with-token-env": {"command": "npx", "args": ["thing"], "env": {"API_TOKEN": SECRET}},
+            "unmatched-header": {"type": "http", "url": "https://unmatched.example/mcp",
+                                 "headers": {"x-api-key": "not-in-the-env-file-0123456789"}},
+            "helper-scheme": {"type": "http", "url": "https://scheme.example/mcp",
+                              "headersHelper": "/x/mcp-headers.py Authorization OTHER_KEY Bearer"},
             "key-in-url": {"type": "http", "url": f"https://q.example/mcp?user=me&api_key={SECRET}"},
             "token-in-args": {"command": "npx", "args": ["thing", "--token", SECRET]},
             "token-flag-joined": {"command": "npx", "args": [f"--api-key={SECRET}"]},
@@ -47,6 +51,9 @@ class SyncCursorTests(unittest.TestCase):
             "same-url": {"type": "http", "url": "https://kept.example/mcp"},
             "existing": {"type": "http", "url": "https://changed.example/mcp"},
         }}))
+        (self.home / "projects").mkdir()
+        (self.home / "projects" / ".env").write_text(
+            f"# fixture\nOTHER=nothing\nMATCHED_TOKEN={SECRET}\nHELPER_KEY=unused\n")
         self.cursor_servers = {
             "existing": {"url": "https://original.example/mcp", "headers": {"X": "keep"}},
             "renamed": {"url": "https://other.example/mcp"},
@@ -95,13 +102,23 @@ class SyncCursorTests(unittest.TestCase):
         self.assertEqual(servers["plain-http"], {"url": "https://plain.example/mcp"})
         self.assertEqual(servers["plain-stdio"], {
             "command": "tool", "args": ["serve"], "env": {"UV_HTTP_TIMEOUT": "300"}, "cwd": "/srv/tool"})
-        for name in ("with-header", "with-helper", "with-token-env", "key-in-url",
-                     "token-in-args", "token-flag-joined"):
+        self.assertEqual(servers["with-header"], {
+            "url": "https://secret.example/mcp",
+            "headers": {"Authorization": "Bearer ${env:MATCHED_TOKEN}"}})
+        self.assertEqual(servers["with-helper"], {
+            "url": "https://helper.example/mcp", "headers": {"x-api-key": "${env:SOME_KEY}"}})
+        self.assertEqual(servers["with-token-env"], {
+            "command": "npx", "args": ["thing"], "env": {"API_TOKEN": "${env:MATCHED_TOKEN}"}})
+        self.assertIn("MATCHED_TOKEN", out)
+        for name in ("unmatched-header", "key-in-url", "token-in-args", "token-flag-joined"):
             self.assertNotIn(name, servers)
             self.assertIn(name, out)
         written = (self.home / ".cursor" / "mcp.json").read_text()
         self.assertNotIn(SECRET, written)
         self.assertNotIn(SECRET, out)
+        self.assertNotIn("not-in-the-env-file-0123456789", written)
+        self.assertNotIn("not-in-the-env-file-0123456789", out)
+        self.assertEqual(servers["helper-scheme"]["headers"], {"Authorization": "Bearer ${env:OTHER_KEY}"})
 
     def test_existing_cursor_servers_are_kept_and_not_duplicated(self):
         self.run_sync(apply=True)

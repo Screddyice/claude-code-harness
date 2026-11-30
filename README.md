@@ -31,10 +31,12 @@ feature/checkpoint scaffolding is not required.
 
 ## Use the harness in Cursor
 
-Cursor already reads the skills in `~/.claude/skills` and runs the hooks in
-`~/.claude/settings.json`. It does not read the global `~/.claude/CLAUDE.md`, the
-rules in `~/.claude/rules`, or the MCP servers in `~/.claude.json`.
-`scripts/sync-cursor.py` copies those across:
+Cursor already runs the Claude Code hooks (including plugin hooks such as
+claude-mem) and reads the skills in `~/.claude/skills`. Its opening skill list
+has a size limit: skills past it are left out of the list, but Cursor names
+their folders so its agent can still open them. Cursor does not read the global
+`~/.claude/CLAUDE.md`, the rules in `~/.claude/rules`, or the MCP servers in
+`~/.claude.json`. `scripts/sync-cursor.py` copies those across:
 
 ```bash
 python3 scripts/sync-cursor.py check
@@ -48,14 +50,21 @@ python3 scripts/sync-cursor.py apply
   `<name>.mdc` is kept, and reported when its text differs.
 - MCP servers Cursor lacks are added to `~/.cursor/mcp.json`. A server already
   present under the same name, the name without `-mcp`, or the same URL is left
-  alone. Servers that carry a credential (headers, a `headersHelper`, a
-  token-like environment variable, or a key in the URL or arguments) are never
-  copied: the command names them so you can add them in Cursor without copying
-  the value. Restart Cursor after new servers are added.
+  alone. Credentials are never copied. Cursor gets `${env:NAME}` instead: a
+  `headersHelper` already names its variable, and a key typed into a header or
+  a token-like environment variable is matched to the `~/projects/.env`
+  variable holding the same value. The command prints each variable a server
+  reads. The Cursor app sees only variables published to the GUI environment,
+  so add any new ones to `GUI_ENV_KEYS` for `scripts/set-gui-env.sh`. A server
+  whose key cannot be matched, or that has a key in its URL or arguments, is
+  listed for manual setup. Restart Cursor after new servers are added.
 
 `check` writes nothing and exits 1 when Cursor is out of date. `apply` backs up
 each file it changes (`*.bak-sync-cursor-<time>`); running it again changes
-nothing. Re-run it after editing `CLAUDE.md` or adding MCP servers. The global
+nothing. Re-run it after editing `CLAUDE.md` or adding MCP servers. Because
+Cursor also runs Claude Code's plugin hooks, a plugin that has both Claude and
+Cursor hooks records a Cursor chat under both unless its Claude hook skips
+events that carry `cursor_version`. The global
 rules file is about as large as `CLAUDE.md` and is sent with every Cursor chat,
 the same as Claude Code loads it every session.
 

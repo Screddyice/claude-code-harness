@@ -13,19 +13,24 @@ Cursor already reads ~/.claude/skills and runs the hooks in
   projects under the home folder, so a plain .md there does not count.
 - MCP servers in ~/.claude.json that ~/.cursor/mcp.json lacks are added. A
   server counts as present when Cursor has the same name, the name without
-  "-mcp", or the same URL. Servers that carry credentials (headers, a
-  headersHelper, or a token-like environment variable) are never copied; they
-  are listed so they can be added by hand with the credential kept elsewhere.
+  "-mcp", or the same URL. Credentials are never copied: Cursor gets
+  ${env:NAME} references instead. A headersHelper ("mcp-headers.py HEADER VAR
+  [SCHEME]") already names its variable; a key typed into a header or a
+  token-like environment variable is matched to the ~/projects/.env variable
+  that holds the same value. A server whose key cannot be matched, or that puts
+  a key in its URL or arguments, is listed for manual setup instead.
 
 `check` only reports and exits 1 when Cursor is out of date. `apply` writes the
 changes, backing up each changed file first; running it again changes nothing.
-Credential values are never printed or written.
+Credential values are never printed or written; only variable names are.
 """
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
 import re
+import shlex
 import tempfile
 import time
 from urllib.parse import parse_qsl, urlsplit
@@ -74,21 +79,71 @@ def normalize_url(url):
     return url.rstrip("/").lower() if isinstance(url, str) else None
 
 
+def env_file_names(home):
+    """Map sha256(value) -> variable name for ~/projects/.env, so a typed-in key
+    can be replaced by the name of the variable that already holds it."""
+    path = home / "projects" / ".env"
+    names = {}
+    for line in path.read_text().splitlines() if path.is_file() else []:
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        name, value = line.removeprefix("export ").split("=", 1)
+        value = value.strip().strip("'\"")
+        if value and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name.strip()):
+            names.setdefault(hashlib.sha256(value.encode()).hexdigest(), name.strip())
+    return names
+
+
+def env_reference(value, names):
+    """Return the value with its secret replaced by ${env:NAME}, or None."""
+    if not isinstance(value, str):
+        return None
+    scheme, _, rest = value.partition(" ")
+    for prefix, secret in (("", value), (f"{scheme} ", rest) if rest else ("", value)):
+        name = names.get(hashlib.sha256(secret.encode()).hexdigest())
+        if name:
+            return f"{prefix}${{env:{name}}}"
+    return None
+
+
 def credential_reason(server):
-    if server.get("headers"):
-        return "sends headers"
-    if server.get("headersHelper"):
-        return "uses a headersHelper"
     query = urlsplit(server.get("url") or "").query
     if any(SECRET_ENV.search(name) for name, _ in parse_qsl(query, keep_blank_values=True)):
         return "has a credential in its URL"
     if any(isinstance(arg, str) and arg.startswith("-") and SECRET_ENV.search(arg.split("=", 1)[0])
            for arg in server.get("args") or []):
         return "passes a credential argument"
-    secret = [name for name in (server.get("env") or {}) if SECRET_ENV.search(name)]
-    if secret:
-        return "needs " + ", ".join(sorted(secret))
     return None
+
+
+def cursor_server(server, names):
+    """Build Cursor's entry, keeping every credential as an ${env:NAME} reference.
+    Returns (entry, variables, None) or (None, [], reason it cannot be copied)."""
+    reason = credential_reason(server)
+    if reason:
+        return None, [], reason
+    entry = {key: server[key] for key in CURSOR_KEYS if server.get(key) not in (None, {}, [])}
+    variables = []
+    helper = server.get("headersHelper")
+    if helper:
+        words = shlex.split(helper)
+        if len(words) not in (3, 4) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", words[2]):
+            return None, [], "uses a headersHelper this sync cannot read"
+        scheme = f"{words[3]} " if len(words) == 4 else ""
+        entry["headers"] = {**entry.get("headers", {}), words[1]: f"{scheme}${{env:{words[2]}}}"}
+        variables.append(words[2])
+    for field in ("headers", "env"):
+        for key, value in (server.get(field) or {}).items():
+            if field == "env" and not SECRET_ENV.search(key):
+                continue
+            reference = env_reference(value, names)
+            if reference is None:
+                return None, [], f"has a {field[:-1] if field == 'headers' else 'variable'} {key} " \
+                    "whose value is not in ~/projects/.env"
+            entry[field] = {**entry[field], key: reference}
+            variables.append(reference.split("${env:", 1)[1].rstrip("}"))
+    return entry, variables, None
 
 
 def plan_mcp(home):
@@ -97,17 +152,21 @@ def plan_mcp(home):
     document = json.loads(cursor_file.read_text()) if cursor_file.is_file() else {}
     cursor = document.get("mcpServers", {})
     urls = {normalize_url(server.get("url")) for server in cursor.values()} - {None}
+    names = env_file_names(home)
     added, notes = {}, []
     for name in sorted(claude):
         server = claude[name]
         alias = name[:-4] if name.endswith("-mcp") else name
         if name in cursor or alias in cursor or normalize_url(server.get("url")) in urls:
             continue
-        reason = credential_reason(server)
+        entry, variables, reason = cursor_server(server, names)
         if reason:
             notes.append(f"mcp skipped: {name} {reason}; add it in Cursor by hand without copying the value")
             continue
-        added[name] = {key: server[key] for key in CURSOR_KEYS if server.get(key) not in (None, {}, [])}
+        added[name] = entry
+        for variable in sorted(set(variables)):
+            notes.append(f"mcp env: {name} reads ${variable}; Cursor must start with it set "
+                         "(for the app, list it in GUI_ENV_KEYS for scripts/set-gui-env.sh)")
     if not added:
         return {}, notes
     document = dict(document)
