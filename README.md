@@ -1653,3 +1653,24 @@ DOCKER_HOST=unix://$HOME/.colima/default/docker.sock ~/.local/bin/crow exec --lo
 A push made while the Mac is asleep or offline gets no CI run, because GitHub does not
 retry the webhook and there is no GitHub CI to fall back on. Push again once the Mac is
 back, or start the pipeline with `crow pipeline create`.
+
+## Model routing for delegated work
+
+`skills/model-routing` picks the model for each **delegated** sub-task (a subagent, a headless
+Claude, Codex or Cursor CLI run, a Screddy IDE thread, a cloud agent) with one JEV judgment, for
+best quality per task, and logs the pick to `~/.local/state/model-routing/routing.jsonl`. Main
+sessions keep their own model. The policy table is `skills/model-routing/routing.json`.
+
+```bash
+python3 scripts/install-model-routing.py          # Mac: Claude hook + skill, Codex, Cursor, Grok, Screddy IDE
+python3 scripts/install-model-routing.py --check
+python3 scripts/build-model-routing-cloud-setup.py > setup.sh   # for a cloud environment's setup script
+route-model run --host cursor --task "..."        # route, run, and record the model that served
+route-model probe --host cursor                   # record which mapped models this account can use now
+```
+
+Claude Code is automatic through a PreToolUse hook on Agent/Task calls. Codex, Cursor and Screddy
+IDE agents follow the skill (and the Cursor rule / Codex AGENTS.md block the installer adds). A
+model the account can't use (for example a plan's weekly usage) is marked unavailable for 24 hours
+and the next candidate in the policy is used. Cursor runs use `cursor-agent-personal`, the personal
+account's CLI, never the default Team Nebula login.
