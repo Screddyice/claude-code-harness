@@ -39,6 +39,10 @@ if ! python3 scripts/test-claudemem-capture.py; then
     status=1
 fi
 
+if ! python3 scripts/test-sync-cursor.py; then
+    status=1
+fi
+
 if ! python3 scripts/test-model-routing.py; then
     status=1
 fi
