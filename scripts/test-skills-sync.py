@@ -133,11 +133,13 @@ class SkillsSyncTests(unittest.TestCase):
         _, report = self.run_sync()
         queue = report["manual"][0]
         self.assertEqual(queue["pending"], ["alpha", "beta"])
+        self.assertIn("2 skills aren't on claude.ai yet", report["summary"])
         self.assertTrue((Path(queue["folder"]) / "beta.zip").exists())
         with contextlib.redirect_stdout(io.StringIO()):
             sync.mark_uploaded("claude-ai", self.config, self.home)
         code, report = self.run_sync()
         self.assertEqual(report["manual"][0]["pending"], [])
+        self.assertEqual(len(self.host(report, "Claude Code")["ok"]), 2)
         self.assertEqual(code, 0)
         self.assertIn("Nothing needs you", report["summary"])
 

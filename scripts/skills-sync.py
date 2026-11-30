@@ -62,6 +62,7 @@ SECRET_PATTERNS = [
     ("bearer token", re.compile(r"Bearer\s+[A-Za-z0-9._~+/=-]{32,}")),
     ("phone number", re.compile(r"(?<![\w.-])\+1[ -.]?\(?\d{3}\)?[ -.]?\d{3}[ -.]?\d{4}\b")),
 ]
+UPLOAD_LABELS = {"claude-ai": "claude.ai", "chatgpt": "ChatGPT"}
 TEXT_SUFFIXES = {".md", ".mdc", ".txt", ".json", ".yaml", ".yml", ".toml", ".py", ".sh", ".mjs", ".js",
                  ".ts", ".tsx", ".html", ".css", ".csv", ".env", ".ini", ".cfg", ""}
 
@@ -394,6 +395,8 @@ def run(config, home, apply, pull, notify, as_json):
         result = check_host(host, skills, home, managed_elsewhere, hashes)
         if apply:
             result["fixed"] = fix_host(result, skills, home, run_id)
+            result["ok"] = sorted(set(result["ok"]) | {f.split(" ", 1)[1] for f in result["fixed"]
+                                                       if not f.startswith("removed")})
         report["hosts"].append(result)
     for plugin in config.get("plugins", []):
         report["plugins"].append(plugin_status(plugin, home))
@@ -419,8 +422,11 @@ def run(config, home, apply, pull, notify, as_json):
             hint = managed_elsewhere[name]
             report["needs_shawn"].append(f"{name} is out of date in {host['label']}: run {hint}")
     pending = [m for m in report["manual"] if m.get("pending")]
-    for item in pending:
-        report["needs_shawn"].append(f"upload {len(item['pending'])} skill zips to {item['target']}")
+    if pending:
+        names = " and ".join(UPLOAD_LABELS.get(m["target"], m["target"]) for m in pending)
+        most = max(len(m["pending"]) for m in pending)
+        report["needs_shawn"].append(f"{most} skills aren't on {names} yet (they have no upload API; "
+                                     f"zips are ready in ~/.local/state/skills-sync/uploads)")
     report["needs_shawn"] = list(dict.fromkeys(report["needs_shawn"]))
     report["summary"] = summary_text(report)
     state = expand("~/.local/state/skills-sync", home)
