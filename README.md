@@ -29,6 +29,36 @@ The remaining sections document optional utilities and historical setup details;
 their presence does not mean the current profile installs them. Retired
 feature/checkpoint scaffolding is not required.
 
+## Use the harness in Cursor
+
+Cursor already reads the skills in `~/.claude/skills` and runs the hooks in
+`~/.claude/settings.json`. It does not read the global `~/.claude/CLAUDE.md`, the
+rules in `~/.claude/rules`, or the MCP servers in `~/.claude.json`.
+`scripts/sync-cursor.py` copies those across:
+
+```bash
+python3 scripts/sync-cursor.py check
+python3 scripts/sync-cursor.py apply
+```
+
+- `CLAUDE.md` becomes `~/.cursor/rules/claude-global.mdc`, and each rule in
+  `~/.claude/rules` becomes `claude-<name>.mdc`, all set to always apply. Cursor
+  loads `.mdc` files from `~/.cursor/rules` only for projects under your home
+  folder, and ignores plain `.md` files there. A Cursor rule of your own named
+  `<name>.mdc` is kept, and reported when its text differs.
+- MCP servers Cursor lacks are added to `~/.cursor/mcp.json`. A server already
+  present under the same name, the name without `-mcp`, or the same URL is left
+  alone. Servers that carry a credential (headers, a `headersHelper`, a
+  token-like environment variable, or a key in the URL or arguments) are never
+  copied: the command names them so you can add them in Cursor without copying
+  the value. Restart Cursor after new servers are added.
+
+`check` writes nothing and exits 1 when Cursor is out of date. `apply` backs up
+each file it changes (`*.bak-sync-cursor-<time>`); running it again changes
+nothing. Re-run it after editing `CLAUDE.md` or adding MCP servers. The global
+rules file is about as large as `CLAUDE.md` and is sent with every Cursor chat,
+the same as Claude Code loads it every session.
+
 ## Quieter ClaudeMem capture
 
 Use `scripts/configure-claudemem-capture.py` to opt into **summaries plus explicit
