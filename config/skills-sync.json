@@ -1,0 +1,110 @@
+{
+  "sources": [
+    {
+      "id": "tmn",
+      "repo": "teamnebula-ai/tmn-skills",
+      "checkout": "~/TeamNebula/teamnebula/repos/tmn-skills-latest",
+      "skills": "skills"
+    },
+    {
+      "id": "harness",
+      "repo": "Screddyice/claude-code-harness",
+      "checkout": "~/projects/SRC/claude-code-harness",
+      "skills": "skills",
+      "overlays": {
+        "grok-box": "skills/grok-box"
+      }
+    },
+    {
+      "id": "smart-agents",
+      "repo": "Screddyice/smart-agents",
+      "checkout": "~/projects/SRC/smart-agents",
+      "skills": "plugin/skills"
+    }
+  ],
+  "exclude": [
+    "rs21"
+  ],
+  "hosts": [
+    {
+      "label": "Claude Code",
+      "install": "~/.claude/skills",
+      "reads": [
+        "~/.claude/skills"
+      ],
+      "plugin_skills": [
+        "operational-lessons"
+      ]
+    },
+    {
+      "label": "Cursor",
+      "install": "~/.cursor/skills",
+      "reads": [
+        "~/.cursor/skills",
+        "~/.claude/skills"
+      ]
+    },
+    {
+      "label": "Codex",
+      "install": "~/.agents/skills",
+      "reads": [
+        "~/.codex/skills",
+        "~/.agents/skills"
+      ]
+    }
+  ],
+  "managed_elsewhere": {
+    "model-routing": "python3 ~/projects/SRC/claude-code-harness/scripts/install-model-routing.py"
+  },
+  "variants": {
+    "grok-box": [
+      "model-routing",
+      "tmn-x"
+    ]
+  },
+  "plugins": [
+    {
+      "id": "smart-agents@smart-agents",
+      "manifest": "~/projects/SRC/smart-agents/.claude-plugin/plugin.json",
+      "update": "claude plugin marketplace update smart-agents && claude plugin update smart-agents@smart-agents"
+    }
+  ],
+  "manual_hosts": {
+    "claude-ai": {
+      "skip": [
+        "tmn-x",
+        "tmn-xdm",
+        "tmn-respond",
+        "model-routing"
+      ],
+      "steps": "claude.ai has no skills API for personal or Team accounts. Open claude.ai > Settings > Capabilities > Skills (or, as org Owner, Organization settings > Plugins & skills > Add > Upload a skill), upload each zip, then run: skills-sync.py mark-uploaded claude-ai"
+    },
+    "chatgpt": {
+      "skip": [
+        "tmn-x",
+        "tmn-xdm",
+        "tmn-respond",
+        "model-routing"
+      ],
+      "steps": "ChatGPT has no skills upload API. Open chatgpt.com > Plugins > Skills > Add > Upload from your computer (Business/Enterprise/Edu plans), upload each zip, then run: skills-sync.py mark-uploaded chatgpt"
+    }
+  },
+  "report_only": [
+    {
+      "label": "Grok box",
+      "steps": "The Mac cannot write the Grok Bot skill library. A Grok Bot weekly routine runs `skills-sync.py verify-dir /home/box/agent-data/workflows --host grok-box --skill-md-only --manifest manifest.json` on a bundle and applies drift with its skill tool."
+    },
+    {
+      "label": "Claude cloud environments",
+      "steps": "Cloud sessions start fresh. model-routing comes from the environment setup script built by scripts/build-model-routing-cloud-setup.py; rebuild and paste it when skills/model-routing changes. Other shared skills reach cloud sessions through each repo's own .claude/skills or claude.ai org-provisioned skills."
+    },
+    {
+      "label": "Cursor cloud",
+      "steps": "Cursor cloud agents read the repo's .cursor/skills and rules; the install step in each environment uses the same model-routing setup script."
+    }
+  ],
+  "notify": {
+    "bridge_config": "~/.screddys-ide/imessage-bridge.json"
+  },
+  "private_terms_file": "~/.config/skills-sync/private-terms.txt"
+}

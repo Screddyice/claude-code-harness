@@ -47,6 +47,10 @@ if ! python3 scripts/test-model-routing.py; then
     status=1
 fi
 
+if ! python3 scripts/test-skills-sync.py; then
+    status=1
+fi
+
 if [ "$status" -eq 0 ]; then
     echo "verify: all tracked shell and python files parse"
 fi
