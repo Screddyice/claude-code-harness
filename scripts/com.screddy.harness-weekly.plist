@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Weekly harness repo check. Monday 8:15 local time (after quiet hours, 11pm-7am).
+  The weekly skill-sync job should run in a later hour (Monday 10:15 suggested)
+  and share ~/.local/state/screddy-weekly/last-notify.json so two texts are not
+  sent in the same hour.
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.screddy.harness-weekly</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/python3</string>
+    <string>/Users/screddy/.screddys-ide/tools/harness-weekly/harness-weekly.py</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>HOME</key>
+    <string>/Users/screddy</string>
+    <key>PATH</key>
+    <string>/opt/homebrew/bin:/usr/local/bin:/Users/screddy/.local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    <key>GIT_TERMINAL_PROMPT</key>
+    <string>0</string>
+  </dict>
+  <key>RunAtLoad</key>
+  <false/>
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Weekday</key>
+    <integer>1</integer>
+    <key>Hour</key>
+    <integer>8</integer>
+    <key>Minute</key>
+    <integer>15</integer>
+  </dict>
+  <key>StandardOutPath</key>
+  <string>/Users/screddy/.local/state/harness-weekly/launchd.out.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/screddy/.local/state/harness-weekly/launchd.err.log</string>
+  <key>WorkingDirectory</key>
+  <string>/Users/screddy/.screddys-ide/tools/harness-weekly</string>
+  <key>LowPriorityIO</key>
+  <true/>
+  <key>Nice</key>
+  <integer>5</integer>
+</dict>
+</plist>
