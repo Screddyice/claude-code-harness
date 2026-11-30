@@ -92,7 +92,7 @@
   "report_only": [
     {
       "label": "Grok box",
-      "steps": "The Mac cannot write the Grok Bot skill library. A Grok Bot weekly routine runs `skills-sync.py verify-dir /home/box/agent-data/workflows --host grok-box --skill-md-only --manifest manifest.json` on a bundle and applies drift with its skill tool."
+      "steps": "The Mac cannot write the Grok box. From the box, unpack a bundle (skills-sync.py bundle skills.tgz --host grok-box) and run `skills-sync.py verify-dir /cursor/stores/user/skills --host grok-box --manifest manifest.json` (full TMN skill folders the Grok library points to), then `verify-dir /home/box/agent-data/workflows --host grok-box --skill-md-only` for the library itself; copy stale folders into the store and add missing library skills with the bot's skill tool."
     },
     {
       "label": "Claude cloud environments",

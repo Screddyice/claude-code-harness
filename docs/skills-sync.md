@@ -46,11 +46,15 @@ repos through a PR. A skill that exists only on one host is left alone and is no
      not reach claude.ai.
    - **ChatGPT**: same zips under `uploads/chatgpt/`; Plugins > Skills > Add > Upload from your computer
      (Business, Enterprise and Edu plans), then `skills-sync.py mark-uploaded chatgpt`.
-   - **Grok box**: the Mac cannot write the Grok Bot skill library. Build a bundle with
-     `skills-sync.py bundle skills.tgz --host grok-box`, unpack it on the box, and run
-     `skills-sync.py verify-dir /home/box/agent-data/workflows --host grok-box --skill-md-only --manifest manifest.json`.
-     The bot applies what it lists with its own skill tool. The library stores `SKILL.md` only, so the box
-     compares that file; `model-routing` and `tmn-x` are box variants.
+   - **Grok box**: the Mac cannot write the box. Build a bundle with
+     `skills-sync.py bundle skills.tgz --host grok-box` and unpack it on the box. The Grok Bot library
+     (`/home/box/agent-data/workflows`) keeps a short `SKILL.md` stub for each `tmn-*` skill that points
+     at the full folder in the synced user-skill store (`/cursor/stores/user/skills`). Check both:
+     `skills-sync.py verify-dir /cursor/stores/user/skills --host grok-box --manifest manifest.json`, then
+     `skills-sync.py verify-dir /home/box/agent-data/workflows --host grok-box --manifest manifest.json`
+     for skills missing from the library (stale stubs there are expected). Copy stale folders into the
+     store after backing them up, and add missing library skills with the bot's own skill tool.
+     `model-routing` and `tmn-x` are box variants.
    - **Claude cloud and Cursor cloud**: sessions start fresh. model-routing ships in the environment setup
      script from `scripts/build-model-routing-cloud-setup.py`; rebuild and paste it when that skill changes.
 
