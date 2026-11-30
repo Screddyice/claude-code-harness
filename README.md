@@ -1654,6 +1654,19 @@ A push made while the Mac is asleep or offline gets no CI run, because GitHub do
 retry the webhook and there is no GitHub CI to fall back on. Push again once the Mac is
 back, or start the pipeline with `crow pipeline create`.
 
+## Weekly skills sync across hosts
+
+`scripts/skills-sync.py` keeps the shared skills the same in Claude Code, Cursor and Codex on the Mac,
+and reports what claude.ai, ChatGPT, the Grok box and the cloud environments need by hand. Git is the
+source of truth: `teamnebula-ai/tmn-skills`, this repo's `skills/` and `Screddyice/smart-agents`. It
+runs weekly from launchd and texts one plain summary through the iMessage bridge. Details:
+[docs/skills-sync.md](docs/skills-sync.md).
+
+```bash
+python3 scripts/skills-sync.py check
+python3 scripts/skills-sync.py apply --notify
+```
+
 ## Model routing for delegated work
 
 `skills/model-routing` picks the model for each **delegated** sub-task (a subagent, a headless
