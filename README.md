@@ -1687,3 +1687,10 @@ IDE agents follow the skill (and the Cursor rule / Codex AGENTS.md block the ins
 model the account can't use (for example a plan's weekly usage) is marked unavailable for 24 hours
 and the next candidate in the policy is used. Cursor runs use `cursor-agent-personal`, the personal
 account's CLI, never the default Team Nebula login.
+
+## CI on Crow: one build per commit (2026-12-02)
+
+Crow CI on the src box (https://ci.os.shawn-reddy.com) builds pull requests, manual
+runs and pushes to the default branch. A push to any other branch no longer builds
+on its own, because the pull request build already covers that commit. This halves
+the builds per pull request and the GitHub API calls Crow makes for them.
