@@ -15,6 +15,7 @@ steps:
         files=$(find . -type f -not -path './.git/*' | sort | while read -r f; do
           case "$f" in *.sh) echo "$f"; continue ;; esac
           head -n1 "$f" | grep -qE '^#!.*[/ ](ba|da)?sh( |$)' && echo "$f"
+          true
         done)
         echo "$files"
         shellcheck -S warning $files
