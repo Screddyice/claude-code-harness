@@ -1627,8 +1627,9 @@ bash scripts/audit-stale-instructions.sh
 
 ## CI
 
-Crow runs `.woodpecker.yaml` on every push and pull request, on the linux/arm64 agent
-on Shawn's Mac. A green `ci/crow/...` status on the PR head is the merge check. The
+Crow runs `.woodpecker.yaml` on every pull request and on pushes to `main`, on the Crow
+server on the src box (https://ci.os.shawn-reddy.com). A green `ci/crow/...` status on the
+PR head is the merge check. The
 pipeline has two steps. The first runs `shellcheck -S warning` over every shell script,
 including the extensionless ones such as `scripts/qwen` and `scripts/gbrowse`. The second
 parses every script, runs `scripts/verify.sh` and both audits, then runs each
@@ -1650,9 +1651,9 @@ DOCKER_HOST=unix://$HOME/.colima/default/docker.sock ~/.local/bin/crow exec --lo
   --repo Screddyice/claude-code-harness .woodpecker.yaml
 ```
 
-A push made while the Mac is asleep or offline gets no CI run, because GitHub does not
-retry the webhook and there is no GitHub CI to fall back on. Push again once the Mac is
-back, or start the pipeline with `crow pipeline create`.
+GitHub Actions does not run on pushes or pull requests, so each commit is built once.
+`.github/workflows/ci.yml` holds the same two jobs and starts only by hand
+(`gh workflow run CI --ref <branch>`), for when Crow is down.
 
 ## Weekly skills sync across hosts
 

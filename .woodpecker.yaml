@@ -1,4 +1,4 @@
-# Crow CI for claude-code-harness. Runs on the linux/arm64 agent on Shawn's Mac.
+# Crow CI for claude-code-harness. Runs on the Crow server on the src box.
 # Three tests drive macOS-only tools and are skipped here; they still run on
 # the Mac (see the CI section of README.md).
 when:
