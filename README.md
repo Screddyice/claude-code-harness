@@ -1627,8 +1627,9 @@ bash scripts/audit-stale-instructions.sh
 
 ## CI
 
-Crow runs `.woodpecker.yaml` on every push and pull request, on the linux/arm64 agent
-on Shawn's Mac. A green `ci/crow/...` status on the PR head is the merge check. The
+Crow runs `.woodpecker.yaml` on every pull request and on pushes to `main`, on the Crow
+server on the src box (https://ci.os.shawn-reddy.com). A green `ci/crow/...` status on the
+PR head is the merge check. The
 pipeline has two steps. The first runs `shellcheck -S warning` over every shell script,
 including the extensionless ones such as `scripts/qwen` and `scripts/gbrowse`. The second
 parses every script, runs `scripts/verify.sh` and both audits, then runs each
@@ -1650,9 +1651,22 @@ DOCKER_HOST=unix://$HOME/.colima/default/docker.sock ~/.local/bin/crow exec --lo
   --repo Screddyice/claude-code-harness .woodpecker.yaml
 ```
 
-A push made while the Mac is asleep or offline gets no CI run, because GitHub does not
-retry the webhook and there is no GitHub CI to fall back on. Push again once the Mac is
-back, or start the pipeline with `crow pipeline create`.
+GitHub Actions does not run on pushes or pull requests, so each commit is built once.
+`.github/workflows/ci.yml` holds the same two jobs and starts only by hand
+(`gh workflow run CI --ref <branch>`), for when Crow is down.
+
+## Weekly skills sync across hosts
+
+`scripts/skills-sync.py` keeps the shared skills the same in Claude Code, Cursor and Codex on the Mac,
+and reports what claude.ai, ChatGPT, the Grok box and the cloud environments need by hand. Git is the
+source of truth: `teamnebula-ai/tmn-skills`, this repo's `skills/` and `Screddyice/smart-agents`. It
+runs weekly from launchd and texts one plain summary through the iMessage bridge. Details:
+[docs/skills-sync.md](docs/skills-sync.md).
+
+```bash
+python3 scripts/skills-sync.py check
+python3 scripts/skills-sync.py apply --notify
+```
 
 ## Model routing for delegated work
 
@@ -1693,3 +1707,10 @@ python3 scripts/test-harness-weekly.py
 The weekly skill-sync job should run in a later hour (Monday 10:15 suggested)
 and share `~/.local/state/screddy-weekly/last-notify.json` so two texts are not
 sent in the same hour.
+
+## CI on Crow: one build per commit (2026-12-02)
+
+Crow CI on the src box (https://ci.os.shawn-reddy.com) builds pull requests, manual
+runs and pushes to the default branch. A push to any other branch no longer builds
+on its own, because the pull request build already covers that commit. This halves
+the builds per pull request and the GitHub API calls Crow makes for them.
