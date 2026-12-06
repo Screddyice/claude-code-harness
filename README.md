@@ -1689,6 +1689,25 @@ model the account can't use (for example a plan's weekly usage) is marked unavai
 and the next candidate in the policy is used. Cursor runs use `cursor-agent-personal`, the personal
 account's CLI, never the default Team Nebula login.
 
+
+## Weekly harness check
+
+`scripts/harness-weekly.py` is a Monday-morning job on this Mac. It fetches and
+fast-forwards this repo, smart-agents, the Codex harness, and the Team Nebula
+skills when those checkouts are clean, refreshes the installs, verifies model
+routing and Mission Control's pinned Grok, and texts a plain summary through
+the iMessage bridge. It never force-updates, never discards local changes, and
+never commits or pushes.
+
+```bash
+python3 scripts/harness-weekly.py --install     # load LaunchAgent com.screddy.harness-weekly (Monday 8:15)
+python3 scripts/test-harness-weekly.py
+```
+
+The weekly skill-sync job should run in a later hour (Monday 10:15 suggested)
+and share `~/.local/state/screddy-weekly/last-notify.json` so two texts are not
+sent in the same hour.
+
 ## CI on Crow: one build per commit (2026-12-02)
 
 Crow CI on the src box (https://ci.os.shawn-reddy.com) builds pull requests, manual
