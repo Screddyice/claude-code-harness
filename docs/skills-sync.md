@@ -59,7 +59,8 @@ repos through a PR. A skill that exists only on one host is left alone and is no
      script from `scripts/build-model-routing-cloud-setup.py`; rebuild and paste it when that skill changes.
      Other skills from this repo install with one line in the environment's install or setup step
      (Cursor cloud, Codex cloud, Claude cloud):
-     `curl -fsSL https://raw.githubusercontent.com/Screddyice/claude-code-harness/main/scripts/cloud-skills.sh | bash -s consult`.
+     `curl -fsSL https://raw.githubusercontent.com/Screddyice/claude-code-harness/main/scripts/cloud-bootstrap.sh | bash`
+    (global instructions plus `/consult`; `cloud-skills.sh` links skills only).
      It pulls `main` on every boot, so a merged change needs no re-paste.
 
 ## Commands
