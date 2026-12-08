@@ -128,6 +128,21 @@ TOKEN_MONITOR_INSTALL_DIR="$ro/token-monitor" TOKEN_MONITOR_REPORT="$ro/bin/toke
 grep -q '^sudo -n ' "$tmp/sudo.log" || fail "sudo was not used without a prompt"
 chmod -R u+w "$ro"
 
+# An install dir left unwritable by an earlier run, inside a writable parent, still goes through sudo.
+rw="$tmp/rw"; mkdir -p "$rw/token-monitor" "$rw/bin"; chmod 555 "$rw/token-monitor"; : > "$tmp/sudo.log"
+cat > "$tmp/bin/sudo" <<SUDO
+#!/usr/bin/env bash
+echo "sudo \$*" >> "$tmp/sudo.log"
+[ "\$1" = -n ] && shift
+chmod u+w "$rw/token-monitor"
+"\$@"
+SUDO
+TOKEN_MONITOR_INSTALL_DIR="$rw/token-monitor" TOKEN_MONITOR_REPORT="$rw/bin/token-hub-report" \
+  bash "$components" cursor >"$tmp/out" 2>&1 || fail "existing unwritable dir run failed: $(cat "$tmp/out")"
+grep -q '^sudo -n ' "$tmp/sudo.log" || fail "existing unwritable install dir skipped sudo"
+[ -w "$rw/token-monitor" ] || fail "existing install dir not handed to this user"
+rm -f "$tmp/bin/sudo"
+
 # A failed collector is reported, not hidden.
 rm -f "$tmp/bin/token-hub-report"
 if TOKEN_MONITOR_COLLECTOR_URL="file://$tmp/missing.sh" bash "$components" cursor >"$tmp/out" 2>&1; then

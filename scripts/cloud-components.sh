@@ -49,9 +49,16 @@ fetch_pinned() {
   git -C "$dir" fetch -q origin "$commit" 2>/dev/null || true
   # A local branch at the pin whose upstream is itself, so an installer that runs
   # `git pull --ff-only` (smart-agents' Codex installer does) succeeds and stays on the pin.
+  # Staying put is the point: only pinned components come through here; the harness itself
+  # is cloned by cloud-bootstrap.sh and follows its ref.
   git -C "$dir" checkout -q -B cloud-pin "$commit" || return 1
   git -C "$dir" config branch.cloud-pin.remote .
   git -C "$dir" config branch.cloud-pin.merge refs/heads/cloud-pin
+}
+
+writable_target() {
+  # True when this user can write the path: the path itself if it exists, else its parent.
+  if [ -e "$1" ]; then [ -w "$1" ]; else [ -w "$(dirname "$1")" ]; fi
 }
 
 prepare_token_paths() {
@@ -62,7 +69,7 @@ prepare_token_paths() {
   local report="${TOKEN_MONITOR_REPORT:-/usr/local/bin/token-hub-report}"
   local owner; owner="$(id -u):$(id -g)"
   [ "$(id -u)" = 0 ] && return 0
-  if [ -w "$(dirname "$dir")" ] && { [ -w "$(dirname "$report")" ] || [ -w "$report" ]; }; then
+  if writable_target "$dir" && writable_target "$report"; then
     return 0
   fi
   if ! command -v sudo >/dev/null 2>&1 || ! sudo -n true 2>/dev/null; then
