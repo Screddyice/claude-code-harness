@@ -1677,17 +1677,44 @@ The skill adds no hooks and calls no model itself. The automatic reviews and JEV
 [llm-jury](https://github.com/Screddyice/llm-jury), which also covers Cursor cloud agents.
 `skills-sync.py apply` links it into each host like the other skills here.
 
-Cloud machines start fresh, so each cloud environment installs it in its setup step. Add this line
-to the install step of each Cursor cloud environment, and to the setup script of each Codex cloud
-environment:
+Cloud machines start fresh, so each cloud environment installs the harness in its setup step.
+Add this line to the install step of each Cursor cloud environment, the setup script of each Codex
+cloud environment, and each Claude cloud environment:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Screddyice/claude-code-harness/main/scripts/cloud-skills.sh | bash -s consult
+curl -fsSL https://raw.githubusercontent.com/Screddyice/claude-code-harness/main/scripts/cloud-bootstrap.sh | bash || echo "claude harness not installed"
 ```
 
-`scripts/cloud-skills.sh` clones this repo and links the named skills into the folders Claude,
-Codex and Cursor read. It works for any skill in `skills/`, and an unknown name fails. The
-`consult_peer` tool itself comes from llm-jury's cloud install.
+`scripts/cloud-bootstrap.sh` clones this repo, writes `examples/CLAUDE.md.global.example` into
+`~/.claude/CLAUDE.md` (and `$CLAUDE_CONFIG_DIR/CLAUDE.md` when set) between
+`<!-- claude-code-harness:managed:start -->` and `<!-- claude-code-harness:managed:end -->`, then
+runs `scripts/cloud-components.sh claude`, which installs what every harness shares:
+
+| Piece | What it does on the box |
+|---|---|
+| `/consult` | Linked from this repo into `~/.claude/skills`, `~/.agents/skills`, `~/.codex/skills` and `~/.cursor/skills` |
+| smart-agents | `operational-lessons` linked the same way; `corpus_search` from the Claude plugin (`claude plugin install smart-agents@smart-agents`), from smart-agents' `examples/codex-cloud-install.sh` on Codex, or from the Cursor account plugin |
+| Token tracking | Token Monitor's cloud collector, which adds `token-hub-report` as Claude's `Stop` and `SessionEnd` hook; on Codex the same command is also a Codex `Stop` hook |
+
+Token Monitor and smart-agents install at the commits in `config/cloud-pins.env`; bump them in a
+PR. No secret is written: the corpus token and the Token Monitor hub secret come from each
+platform's secret store, as [smart-agents](https://github.com/Screddyice/smart-agents) and
+[Token Monitor](https://github.com/Screddyice/token-monitor/blob/main/docs/cloud-sessions.md)
+describe. Each step reports and carries on when it fails, and the script exits 1 at the end
+naming the failed steps.
+
+Text outside the markers is kept, a second run changes nothing, and a start marker with no end
+marker stops it rather than guessing. Name skills as arguments (`| bash -s madr`) to link them as
+well as `/consult`; an unknown name fails. The harness itself follows `main` on every build; set
+`CLOUD_SKILLS_REF=<tag or branch>` before `bash` to pin it. It does not install review hooks, CLIs
+or logins: those, and the `consult_peer` tool, come from llm-jury's cloud install. The `|| echo`
+keeps a GitHub outage from failing the whole build, so read the build log for
+`cloud-bootstrap: Claude harness <commit> installed`.
+
+The Codex and Cursor halves have their own one-liners in
+[codex-harness](https://github.com/Screddyice/codex-harness) and
+[cursor-harness](https://github.com/Screddyice/cursor-harness). `scripts/cloud-skills.sh` alone
+still links skills without touching instructions.
 
 ## Model routing for delegated work
 
