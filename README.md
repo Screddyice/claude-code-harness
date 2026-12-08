@@ -1668,6 +1668,15 @@ python3 scripts/skills-sync.py check
 python3 scripts/skills-sync.py apply --notify
 ```
 
+## Peer second opinion (`/consult`)
+
+`skills/consult` tells Claude, Codex and Cursor when to ask another model for a read-only second
+opinion and how: one call to llm-jury's `consult_peer` MCP tool. Use it before a material design
+or code decision, after the same check fails twice, or before reporting a non-trivial change done.
+The skill adds no hooks and calls no model itself. The automatic reviews and JEV routing stay in
+[llm-jury](https://github.com/Screddyice/llm-jury), which also covers Cursor cloud agents.
+`skills-sync.py apply` links it into each host like the other skills here.
+
 ## Model routing for delegated work
 
 `skills/model-routing` picks the model for each **delegated** sub-task (a subagent, a headless
