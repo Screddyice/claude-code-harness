@@ -1677,6 +1677,18 @@ The skill adds no hooks and calls no model itself. The automatic reviews and JEV
 [llm-jury](https://github.com/Screddyice/llm-jury), which also covers Cursor cloud agents.
 `skills-sync.py apply` links it into each host like the other skills here.
 
+Cloud machines start fresh, so each cloud environment installs it in its setup step. Add this line
+to the install step of each Cursor cloud environment, and to the setup script of each Codex cloud
+environment:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Screddyice/claude-code-harness/main/scripts/cloud-skills.sh | bash -s consult
+```
+
+`scripts/cloud-skills.sh` clones this repo and links the named skills into the folders Claude,
+Codex and Cursor read. It works for any skill in `skills/`, and an unknown name fails. The
+`consult_peer` tool itself comes from llm-jury's cloud install.
+
 ## Model routing for delegated work
 
 `skills/model-routing` picks the model for each **delegated** sub-task (a subagent, a headless

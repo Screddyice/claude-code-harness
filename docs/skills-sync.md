@@ -57,6 +57,10 @@ repos through a PR. A skill that exists only on one host is left alone and is no
      `model-routing` and `tmn-x` are box variants.
    - **Claude cloud and Cursor cloud**: sessions start fresh. model-routing ships in the environment setup
      script from `scripts/build-model-routing-cloud-setup.py`; rebuild and paste it when that skill changes.
+     Other skills from this repo install with one line in the environment's install or setup step
+     (Cursor cloud, Codex cloud, Claude cloud):
+     `curl -fsSL https://raw.githubusercontent.com/Screddyice/claude-code-harness/main/scripts/cloud-skills.sh | bash -s consult`.
+     It pulls `main` on every boot, so a merged change needs no re-paste.
 
 ## Commands
 
