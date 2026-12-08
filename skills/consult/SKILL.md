@@ -1,10 +1,10 @@
 ---
 name: consult
 description: >-
-  Ask Claude or Codex for a read-only second opinion through the consult_peer
-  MCP tool from llm-jury. Use for /consult, "peer consult", "second opinion",
-  "ask Claude", or "ask Codex"; before a material design or code decision; when
-  the same check has failed twice; or before reporting a non-trivial change done.
+  Ask another AI model for a read-only second opinion through llm-jury's
+  consult_peer MCP tool. Use for /consult, "peer consult", "second opinion",
+  "ask another model"; before a material design or code decision; when the same
+  check has failed twice; or before reporting a non-trivial change done.
 ---
 
 # consult — peer second opinion
@@ -14,6 +14,14 @@ description: >-
 
 **North star:** one call to the `consult_peer` tool. The answer is advisory. If the tool is
 missing or errors, say so and continue.
+
+**Who answers.** You cannot pick the peer. The tool asks the first available model in the
+calling host's llm-jury chain and never the host's own model. By default, a Claude session
+gets Codex, then Grok, Cursor, Devin; a Cursor or Codex session gets Claude first, then the
+others. The chain can be changed in `~/.config/llmjury/peer-review.json` (`chains`). If the
+user asks for one specific model, for example "ask Claude" from a Claude session, say this
+tool cannot reach it and offer the consult from the chain instead. The JSON reply names the
+peer that answered: report it.
 
 This skill only tells the agent when and how to call the tool. It does not install CLIs,
 seed logins or register hooks. The automatic first-edit and end-of-turn reviews are
@@ -26,7 +34,7 @@ Call it yourself only when no peer has reviewed this turn yet:
 
 | Moment | Send |
 |---|---|
-| Before an edit that touches migrations, data, auth, infra, deploy, CI or shared config, or that picks one of two valid designs | The decision. Claude fits design and config; Codex fits code logic. The tool picks an available peer. |
+| Before an edit that touches migrations, data, auth, infra, deploy, CI or shared config, or that picks one of two valid designs | The decision, the options, and the files or config it touches. Send enough for any peer to judge it, since you do not choose which one answers. |
 | The same check, test or build has failed twice, or an error is still unexplained after one look | The failing output. |
 | You are about to report a non-trivial change done | The final diff, once. |
 
