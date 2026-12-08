@@ -1703,6 +1703,13 @@ platform's secret store, as [smart-agents](https://github.com/Screddyice/smart-a
 describe. Each step reports and carries on when it fails, and the script exits 1 at the end
 naming the failed steps.
 
+Cloud boxes often run as an ordinary user, such as `ubuntu` on Cursor cloud. There, the
+components use passwordless `sudo` only to create `/opt/token-monitor` and
+`/usr/local/bin/token-hub-report` owned by that user. The collector then runs as the user, so
+its hooks land in that user's home. With no passwordless sudo, the token step fails and says so.
+smart-agents is checked out on a local `cloud-pin` branch. That lets its Codex installer's
+`git pull` succeed while staying on the pinned commit.
+
 Text outside the markers is kept, a second run changes nothing, and a start marker with no end
 marker stops it rather than guessing. Name skills as arguments (`| bash -s madr`) to link them as
 well as `/consult`; an unknown name fails. The harness itself follows `main` on every build; set

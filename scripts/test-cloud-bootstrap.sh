@@ -24,6 +24,14 @@ commit_all "$src" -m harness
 sa="$tmp/smart-agents"
 mkdir -p "$sa/plugin/skills/operational-lessons"
 printf -- '---\nname: operational-lessons\n---\n' > "$sa/plugin/skills/operational-lessons/SKILL.md"
+# Like smart-agents' real Codex installer, it pulls the checkout it is given.
+mkdir -p "$sa/examples"
+cat > "$sa/examples/codex-cloud-install.sh" <<'SA'
+#!/usr/bin/env bash
+set -euo pipefail
+git -C "$SMART_AGENTS_DIR" pull -q --ff-only
+touch "$HOME/.codex-corpus-installed"
+SA
 git -C "$sa" init -q -b main
 git -C "$sa" add -A
 commit_all "$sa" -m sa
@@ -42,6 +50,8 @@ chmod +x "$tmp/bin/token-hub-report"
 COLLECTOR
 export TOKEN_MONITOR_COLLECTOR_URL="file://$tmp/collector.sh"
 export TOKEN_MONITOR_COMMIT=test-pin
+export TOKEN_MONITOR_INSTALL_DIR="$tmp/opt/token-monitor" TOKEN_MONITOR_REPORT="$tmp/opt/bin/token-hub-report"
+mkdir -p "$tmp/opt/bin"
 export CLOUD_SKIP_PLUGINS=1
 
 export HOME="$tmp/home"
@@ -94,6 +104,29 @@ for _ in 1 2; do
 done
 [ "$(grep -c 'token-hub-report codex' "$HOME/.codex/hooks.json")" -eq 1 ] \
   || fail "codex token hook missing or doubled"
+
+# The Codex host runs smart-agents' Codex installer, whose git pull works on the pinned checkout.
+CLOUD_SKIP_PLUGINS='' bash "$components" codex >"$tmp/out" 2>&1 || fail "codex smart-agents failed: $(cat "$tmp/out")"
+[ -e "$HOME/.codex-corpus-installed" ] || fail "codex smart-agents installer did not run"
+[ "$(git -C "$HOME/.local/share/smart-agents" rev-parse HEAD)" = "$SMART_AGENTS_COMMIT" ] \
+  || fail "smart-agents moved off its pin"
+
+# As a non-root user, the token folders are made with sudo and handed to that user.
+ro="$tmp/ro"; mkdir -p "$ro/bin"; chmod 555 "$ro" "$ro/bin"
+cat > "$tmp/bin/sudo" <<SUDO
+#!/usr/bin/env bash
+echo "sudo \$*" >> "$tmp/sudo.log"
+[ "\$1" = -n ] && shift
+chmod u+w "$ro" "$ro/bin"
+"\$@"
+SUDO
+chmod +x "$tmp/bin/sudo"
+TOKEN_MONITOR_INSTALL_DIR="$ro/token-monitor" TOKEN_MONITOR_REPORT="$ro/bin/token-hub-report" \
+  bash "$components" cursor >"$tmp/out" 2>&1 || fail "non-root token step failed: $(cat "$tmp/out")"
+[ -d "$ro/token-monitor" ] && [ -O "$ro/token-monitor" ] || fail "install dir not made for this user"
+[ -f "$ro/bin/token-hub-report" ] && [ -O "$ro/bin/token-hub-report" ] || fail "report path not made for this user"
+grep -q '^sudo -n ' "$tmp/sudo.log" || fail "sudo was not used without a prompt"
+chmod -R u+w "$ro"
 
 # A failed collector is reported, not hidden.
 rm -f "$tmp/bin/token-hub-report"
