@@ -13,9 +13,7 @@ src="$tmp/src"
 mkdir -p "$src/skills" "$src/scripts" "$src/examples" "$src/config"
 cp -R "$repo/skills/consult" "$repo/skills/madr" "$src/skills/"
 cp "$repo/scripts/cloud-skills.sh" "$repo/scripts/managed-block.py" \
-  "$repo/scripts/cloud-components.sh" "$repo/scripts/register-push-challenge.py" "$src/scripts/"
-mkdir -p "$src/scripts/hooks"
-cp "$repo/scripts/hooks/push-challenge.sh" "$src/scripts/hooks/"
+  "$repo/scripts/cloud-components.sh" "$src/scripts/"
 cp "$repo/config/cloud-pins.env" "$src/config/"
 cp "$repo/examples/CLAUDE.md.global.example" "$src/examples/"
 git -C "$src" init -q -b main
@@ -73,8 +71,6 @@ for d in .claude/skills .agents/skills .codex/skills .cursor/skills; do
 done
 [ -x "$tmp/bin/token-hub-report" ] || fail "token collector did not run"
 [ ! -e "$HOME/.codex/hooks.json" ] || fail "Claude host wrote a Codex hook"
-jq -e '[.hooks.PreToolUse[].hooks[]|select(.command|test("push-challenge.sh\" claude"))]|length==1' "$HOME/.claude/settings.json" >/dev/null \
-  || fail "PR challenge not registered for Claude"
 first="$(cat "$md")"
 
 # A second run changes nothing.
@@ -108,8 +104,6 @@ for _ in 1 2; do
 done
 [ "$(grep -c 'token-hub-report codex' "$HOME/.codex/hooks.json")" -eq 1 ] \
   || fail "codex token hook missing or doubled"
-jq -e '[.hooks.PreToolUse[].hooks[]|select(.command|test("push-challenge"))]|length==1' "$HOME/.codex/hooks.json" >/dev/null \
-  || fail "PR challenge missing or doubled for Codex"
 
 # The Codex host runs smart-agents' Codex installer, whose git pull works on the pinned checkout.
 CLOUD_SKIP_PLUGINS='' bash "$components" codex >"$tmp/out" 2>&1 || fail "codex smart-agents failed: $(cat "$tmp/out")"
