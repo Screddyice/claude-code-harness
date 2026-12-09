@@ -29,26 +29,13 @@ The remaining sections document optional utilities and historical setup details;
 their presence does not mean the current profile installs them. Retired
 feature/checkpoint scaffolding is not required.
 
-## PR challenge (Claude, Codex, Cursor)
+## /push: challenge a change, then ship it
 
-The first time an agent opens a pull request (`gh pr create`) for a commit, the
-`push-challenge` hook stops it once and hands it Shawn's challenge prompt
-(`scripts/hooks/push-challenge.sh`). The agent applies each line to that PR's diff, fixes what
-is in scope, notes anything bigger as a follow-up, and runs the command again, which then
-goes through for that commit. A plain `git push` is never stopped.
-
-```bash
-python3 scripts/register-push-challenge.py claude ~/.claude/settings.json   # any Claude profile
-python3 scripts/register-push-challenge.py codex  ~/.codex/hooks.json
-python3 scripts/register-push-challenge.py cursor ~/.cursor/hooks.json
-bash scripts/test-push-challenge.sh
-```
-
-Registration copies the hook to `~/.local/lib/agent-harness/push-challenge.sh` and adds one
-entry, keeping other hooks; running it again changes nothing. Register every Claude profile
-you use (the Team Nebula `settings.local.json`, and Screddy's IDE's `~/.claude-nebby-alt`).
-Cloud boxes get it from `scripts/cloud-components.sh` (skip with `CLOUD_SKIP_PR_CHALLENGE=1`).
-Which commits were challenged is kept in `~/.cache/push-challenge/`.
+`skills/push` is a skill you run by hand. `/push` puts the current branch's change through
+Shawn's challenge prompt, fixes what is in scope, runs the repo's checks, then pushes and opens
+or updates the PR with the bigger findings listed as follow-ups. It never merges. Nothing runs
+it automatically. `scripts/skills-sync.py apply` links it for Claude Code, Codex and Cursor like
+the other skills here.
 
 ## Use the harness in Cursor
 
