@@ -47,7 +47,39 @@ fetch_pinned() {
     git clone -q --filter=blob:none "$url" "$dir" || return 1
   fi
   git -C "$dir" fetch -q origin "$commit" 2>/dev/null || true
-  git -C "$dir" checkout -q --detach "$commit"
+  # A local branch at the pin whose upstream is itself, so an installer that runs
+  # `git pull --ff-only` (smart-agents' Codex installer does) succeeds and stays on the pin.
+  # Staying put is the point: only pinned components come through here; the harness itself
+  # is cloned by cloud-bootstrap.sh and follows its ref.
+  git -C "$dir" checkout -q -B cloud-pin "$commit" || return 1
+  git -C "$dir" config branch.cloud-pin.remote .
+  git -C "$dir" config branch.cloud-pin.merge refs/heads/cloud-pin
+}
+
+writable_target() {
+  # True when this user can write the path: the path itself if it exists, else its parent.
+  if [ -e "$1" ]; then [ -w "$1" ]; else [ -w "$(dirname "$1")" ]; fi
+}
+
+prepare_token_paths() {
+  # Token Monitor's collector installs into /opt and /usr/local/bin. A cloud box often runs
+  # as an ordinary user with passwordless sudo: make those two paths with sudo, owned by this
+  # user, so the collector itself runs as the user and writes this user's hooks.
+  local dir="${TOKEN_MONITOR_INSTALL_DIR:-/opt/token-monitor}"
+  local report="${TOKEN_MONITOR_REPORT:-/usr/local/bin/token-hub-report}"
+  local owner; owner="$(id -u):$(id -g)"
+  [ "$(id -u)" = 0 ] && return 0
+  if writable_target "$dir" && writable_target "$report"; then
+    return 0
+  fi
+  if ! command -v sudo >/dev/null 2>&1 || ! sudo -n true 2>/dev/null; then
+    note "not root and no passwordless sudo; cannot write $dir"
+    return 1
+  fi
+  sudo -n mkdir -p "$dir" "$(dirname "$report")" \
+    && sudo -n chown "$owner" "$dir" \
+    && sudo -n touch "$report" \
+    && sudo -n chown "$owner" "$report"
 }
 
 # 1. Skills: /consult and any extra names given after the host, from this checkout.
@@ -100,7 +132,7 @@ if [ -n "${CLOUD_SKIP_TOKEN_MONITOR:-}" ]; then
   note "token monitor skipped (CLOUD_SKIP_TOKEN_MONITOR is set)"
 else
   collector="${TOKEN_MONITOR_COLLECTOR_URL:-https://raw.githubusercontent.com/Screddyice/token-monitor/$TOKEN_MONITOR_COMMIT/scripts/cloud/cloud-session-collector.sh}"
-  if curl -fsSL "$collector" | bash -s -- "$TOKEN_MONITOR_COMMIT" >&2 \
+  if prepare_token_paths && curl -fsSL "$collector" | bash -s -- "$TOKEN_MONITOR_COMMIT" >&2 \
       && command -v token-hub-report >/dev/null 2>&1; then
     if [ "$host" = codex ]; then
       python3 - "$HOME/.codex/hooks.json" <<'PY' || step_failed token-monitor-codex-hook
