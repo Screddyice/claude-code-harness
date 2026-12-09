@@ -111,6 +111,7 @@ CLOUD_SKIP_PLUGINS='' bash "$components" codex >"$tmp/out" 2>&1 || fail "codex s
 [ "$(git -C "$HOME/.local/share/smart-agents" rev-parse HEAD)" = "$SMART_AGENTS_COMMIT" ] \
   || fail "smart-agents moved off its pin"
 
+if [ "$(id -u)" != 0 ]; then
 # As a non-root user, the token folders are made with sudo and handed to that user.
 ro="$tmp/ro"; mkdir -p "$ro/bin"; chmod 555 "$ro" "$ro/bin"
 cat > "$tmp/bin/sudo" <<SUDO
@@ -142,6 +143,17 @@ TOKEN_MONITOR_INSTALL_DIR="$rw/token-monitor" TOKEN_MONITOR_REPORT="$rw/bin/toke
 grep -q '^sudo -n ' "$tmp/sudo.log" || fail "existing unwritable install dir skipped sudo"
 [ -w "$rw/token-monitor" ] || fail "existing install dir not handed to this user"
 rm -f "$tmp/bin/sudo"
+else
+# Root writes /opt itself (permission bits do not stop it), so the sudo cases above cannot run
+# here; they run on the Mac. Root must never call sudo.
+printf '#!/bin/sh\necho "sudo $*" >> "%s/sudo.log"\nexit 1\n' "$tmp" > "$tmp/bin/sudo"; chmod +x "$tmp/bin/sudo"
+: > "$tmp/sudo.log"
+TOKEN_MONITOR_INSTALL_DIR="$tmp/rootdir/token-monitor" TOKEN_MONITOR_REPORT="$tmp/rootdir/bin/token-hub-report" \
+  bash "$components" cursor >"$tmp/out" 2>&1 || fail "root token step failed: $(cat "$tmp/out")"
+[ ! -s "$tmp/sudo.log" ] || fail "root called sudo"
+rm -f "$tmp/bin/sudo"
+echo "SKIP non-root sudo cases (running as root)"
+fi
 
 # A failed collector is reported, not hidden.
 rm -f "$tmp/bin/token-hub-report"
