@@ -11,6 +11,7 @@
 # 3. Token tracking: Token Monitor's cloud collector at the commit pinned in
 #    config/cloud-pins.env, which hooks Claude's Stop and SessionEnd; Codex gets the same report
 #    command as its Stop hook.
+# 4. PR challenge: scripts/register-push-challenge.py adds the push-challenge hook for the host.
 #
 # No secret is read or written here. The corpus token and the Token Monitor hub secret come from
 # the platform's secret store, as smart-agents and Token Monitor document. Each step reports and
@@ -153,8 +154,20 @@ PY
   fi
 fi
 
+# 4. PR challenge: the first `gh pr create` of each commit stops once with Shawn's challenge prompt.
+if [ -n "${CLOUD_SKIP_PR_CHALLENGE:-}" ]; then
+  note "PR challenge skipped (CLOUD_SKIP_PR_CHALLENGE is set)"
+else
+  case "$host" in
+    claude) pc_file="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json" ;;
+    codex) pc_file="${CODEX_HOME:-$HOME/.codex}/hooks.json" ;;
+    cursor) pc_file="$HOME/.cursor/hooks.json" ;;
+  esac
+  python3 "$here/scripts/register-push-challenge.py" "$host" "$pc_file" >&2 || step_failed pr-challenge
+fi
+
 if [ -n "$failed" ]; then
   note "finished with failures:$failed"
   exit 1
 fi
-note "skills, smart-agents and token tracking installed for $host"
+note "skills, smart-agents, token tracking and the PR challenge installed for $host"

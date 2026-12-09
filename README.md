@@ -1708,7 +1708,8 @@ components use passwordless `sudo` only to create `/opt/token-monitor` and
 `/usr/local/bin/token-hub-report` owned by that user. The collector then runs as the user, so
 its hooks land in that user's home. With no passwordless sudo, the token step fails and says so.
 smart-agents is checked out on a local `cloud-pin` branch. That lets its Codex installer's
-`git pull` succeed while staying on the pinned commit.
+`git pull` succeed while staying on the pinned commit. The pinned smart-agents commit also finds
+`uv` in `~/.local/bin`, where pip puts it for an ordinary user.
 
 Text outside the markers is kept, a second run changes nothing, and a start marker with no end
 marker stops it rather than guessing. Name skills as arguments (`| bash -s madr`) to link them as
