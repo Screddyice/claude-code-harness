@@ -51,6 +51,11 @@ if ! python3 scripts/test-skills-sync.py; then
     status=1
 fi
 
+if ! bash scripts/test-push-challenge.sh >/dev/null; then
+    echo "push-challenge tests failed (bash scripts/test-push-challenge.sh)" >&2
+    status=1
+fi
+
 if [ "$status" -eq 0 ]; then
     echo "verify: all tracked shell and python files parse"
 fi
