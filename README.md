@@ -7,7 +7,10 @@ status tooling, and shared utilities.
 
 Codex has a separate source of truth in [`Screddyice/codex-harness`](https://github.com/Screddyice/codex-harness).
 Keep Codex configuration and Codex plugin manifests there. This repository does not
-install or register Codex plugins.
+install or register Codex plugins. Cursor and Devin have their own repos too:
+[`cursor-harness`](https://github.com/Screddyice/cursor-harness) and
+[`devin-harness`](https://github.com/Screddyice/devin-harness). Devin reads this repo's
+rules and skills from the Claude folders.
 
 Runtime logs for the GUI environment LaunchAgent live under `~/.local/state/`; the example stays independent of optional learning or project-specific directories.
 
@@ -34,7 +37,7 @@ feature/checkpoint scaffolding is not required.
 `skills/push` is a skill you run by hand. `/push` puts the current branch's change through
 Shawn's challenge prompt, fixes what is in scope, runs the repo's checks, then pushes and opens
 or updates the PR with the bigger findings listed as follow-ups. It never merges. Nothing runs
-it automatically. `scripts/skills-sync.py apply` links it for Claude Code, Codex and Cursor like
+it automatically. `scripts/skills-sync.py apply` links it for Claude Code, Codex, Cursor and Screddy's IDE (Devin reads the Claude folder) like
 the other skills here.
 
 ## Use the harness in Cursor
@@ -1665,8 +1668,8 @@ GitHub Actions does not run on pushes or pull requests, so each commit is built 
 
 ## Weekly skills sync across hosts
 
-`scripts/skills-sync.py` keeps the shared skills the same in Claude Code, Cursor and Codex on the Mac,
-and reports what claude.ai, ChatGPT, the Grok box and the cloud environments need by hand. Git is the
+`scripts/skills-sync.py` keeps the shared skills the same in Claude Code, Cursor, Codex and Screddy's IDE
+(its Claude profile, `~/.claude-nebby-alt/skills`) on the Mac, and reports what claude.ai, ChatGPT, the Grok box and the cloud environments need by hand. Git is the
 source of truth: `teamnebula-ai/tmn-skills`, this repo's `skills/` and `Screddyice/smart-agents`. It
 runs weekly from launchd and texts one plain summary through the iMessage bridge. Details:
 [docs/skills-sync.md](docs/skills-sync.md).

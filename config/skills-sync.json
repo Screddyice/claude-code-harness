@@ -51,6 +51,16 @@
         "~/.codex/skills",
         "~/.agents/skills"
       ]
+    },
+    {
+      "label": "Screddy's IDE",
+      "install": "~/.claude-nebby-alt/skills",
+      "reads": [
+        "~/.claude-nebby-alt/skills"
+      ],
+      "plugin_skills": [
+        "operational-lessons"
+      ]
     }
   ],
   "managed_elsewhere": {
