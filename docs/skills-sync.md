@@ -11,7 +11,7 @@ Git, never a host folder. `config/skills-sync.json` lists the checkouts:
 | Source | Skills |
 | --- | --- |
 | `teamnebula-ai/tmn-skills` (`skills/`) | every `tmn-*` team skill |
-| `Screddyice/claude-code-harness` (`skills/`) | model-routing and the portable tool skills (gitleaks, trivy, axe-core, madr, uswds, spec-kit, playwright-mcp, chrome-devtools-mcp, tmn-jev-routing) |
+| `Screddyice/claude-code-harness` (`skills/`) | model-routing, protect-email, and the portable tool skills (gitleaks, trivy, axe-core, madr, uswds, spec-kit, playwright-mcp, chrome-devtools-mcp, tmn-jev-routing) |
 | `Screddyice/claude-code-harness` (`skills/grok-box/`) | Grok Bot–only skills and the box's variant of model-routing, used only for the Grok box |
 | `Screddyice/smart-agents` (`plugin/skills/`) | operational-lessons |
 

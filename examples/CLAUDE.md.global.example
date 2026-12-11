@@ -7,6 +7,10 @@ existing global instructions; preserve unrelated instructions and local settings
 Paths, accounts, credentials, private project facts, sessions and memory databases
 stay on the machine. Installed tools and live checks determine availability.
 
+## Outbound email
+
+Before any outbound email job that sends more than 50 emails in total (campaign, sequence, batch, mail merge or loop, counted across all mailboxes and days), and before any automated or cold outreach of any size, load and follow the protect-email skill. If it was skipped, stop sending and run it first.
+
 <!-- harness-current:start -->
 ## Current harness workflow
 

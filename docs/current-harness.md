@@ -24,6 +24,10 @@ or unapproved personal data out of its external requests. Preserve probabilities
 and receipts; it never grants permission for external actions. The full routing
 block is in the global instruction example.
 
+Before any outbound email job that sends more than 50 emails in total, and before
+any automated or cold outreach of any size, load and follow the `protect-email`
+skill. That sentence is in the global instruction example.
+
 ## Optional cross-CLI review
 
 Install the `llmjury` CLI separately and confirm `llmjury review-hook --help` works.

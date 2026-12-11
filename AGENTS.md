@@ -28,3 +28,7 @@ when requested, the installed Claude settings.
 - Preserve idempotence in initialization and hook scripts.
 - Do not modify a user's existing Claude setup unless an installation command names it.
 - Every work branch gets a pull request, and every pull request updates `README.md`.
+
+## Outbound email
+
+Before any outbound email job that sends more than 50 emails in total (campaign, sequence, batch, mail merge or loop, counted across all mailboxes and days), and before any automated or cold outreach of any size, load and follow the protect-email skill. If it was skipped, stop sending and run it first.
