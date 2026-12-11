@@ -1679,6 +1679,28 @@ python3 scripts/skills-sync.py check
 python3 scripts/skills-sync.py apply --notify
 ```
 
+## Outbound email domain protection (`protect-email`)
+
+`skills/protect-email` gates outbound email. `scripts/skills-sync.py` discovers it
+the same way as the other shared skills: a `skills/<name>/SKILL.md` folder, with no
+separate manifest entry. A sync links it into Claude Code, Cursor, Codex and
+Screddy's IDE, and the claude.ai and ChatGPT upload zips include it. It is not on
+those upload skip lists.
+
+Before any outbound email job that sends more than 50 emails in total (campaign,
+sequence, batch, mail merge or loop, counted across all mailboxes and days), and
+before any automated or cold outreach of any size, load and follow that skill. If
+it was skipped, stop sending and run it first. That sentence is in
+`examples/CLAUDE.md.global.example`, the global instruction file this repo ships.
+`scripts/cloud-bootstrap.sh` writes that file into `~/.claude/CLAUDE.md`.
+`scripts/sync-cursor.py` copies `~/.claude/CLAUDE.md` to
+`~/.cursor/rules/claude-global.mdc` with `alwaysApply: true`, which is how Cursor
+gets the same rule. This repo does not ship a Codex `~/.codex/AGENTS.md` or a
+Cursor rules file of its own. Codex configuration stays in
+[`Screddyice/codex-harness`](https://github.com/Screddyice/codex-harness). The same
+sentence is also in this repo's `CLAUDE.md` and `AGENTS.md`, so an agent working
+here sees it before the global profile is reinstalled.
+
 ## Peer second opinion (`/consult`)
 
 `skills/consult` tells Claude, Codex and Cursor when to ask another model for a read-only second
