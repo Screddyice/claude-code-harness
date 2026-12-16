@@ -2,15 +2,17 @@
 name: consult
 description: >-
   Ask another AI model for a read-only second opinion through llm-jury's
-  consult_peer MCP tool. Use for /consult, "peer consult", "second opinion",
-  "ask another model"; before a material design or code decision; when the same
-  check has failed twice; or before reporting a non-trivial change done.
+  consult_peer MCP tool. Use ONLY when the user asks for it: /consult, "peer
+  consult", "second opinion", "ask another model". Never start it yourself.
 ---
 
 # consult — peer second opinion
 
-> **Clarify first.** If the user typed `/consult` without a question, ask what the peer
-> should check. If a hook already returned a review this turn, do not ask again.
+> **On request only.** This is the only way LLM Jury runs. Do not consult a peer because a
+> decision looks important, a check keeps failing or a change is finished: the user has to ask.
+>
+> **Clarify first.** If the user typed `/consult` with no question and the conversation does not
+> make the subject obvious, ask what the peer should check.
 
 **North star:** one call to the `consult_peer` tool. The answer is advisory. If the tool is
 missing or errors, say so and continue.
@@ -23,23 +25,20 @@ user asks for one specific model, for example "ask Claude" from a Claude session
 tool cannot reach it and offer the consult from the chain instead. The JSON reply names the
 peer that answered: report it.
 
-This skill only tells the agent when and how to call the tool. It does not install CLIs,
-seed logins or register hooks. The automatic first-edit and end-of-turn reviews are
-llm-jury's hooks, and JEV picks the reviewer inside them. Adding another hook here would
-review the same edit twice.
+This skill only tells the agent how to call the tool. It does not install CLIs, seed logins
+or register hooks. The automatic first-edit and end-of-turn reviews were removed in December
+2026; do not add them back.
 
-## When to call `consult_peer`
+## What to send
 
-Call it yourself only when no peer has reviewed this turn yet:
-
-| Moment | Send |
+| The user wants a second opinion on | Send |
 |---|---|
-| Before an edit that touches migrations, data, auth, infra, deploy, CI or shared config, or that picks one of two valid designs | The decision, the options, and the files or config it touches. Send enough for any peer to judge it, since you do not choose which one answers. |
-| The same check, test or build has failed twice, or an error is still unexplained after one look | The failing output. |
-| You are about to report a non-trivial change done | The final diff, once. |
+| A decision or design | The decision, the options, and the files or config it touches. Send enough for any peer to judge it, since you do not choose which one answers. |
+| A failure | The failing output and what was already tried. |
+| A change | The diff. |
+| An answer or plan | The request and the answer. |
 
-Skip docs, comments, formatting and wording. Skip an answer under 200 characters. Never put
-secrets in the question or the context.
+One request from the user is one call. Never put secrets in the question or the context.
 
 ## How to call it
 
@@ -81,13 +80,14 @@ In short, a cloud agent needs:
 ## Checklist
 
 - [ ] The question is specific and the context has no credentials
-- [ ] `consult_peer` was called once, or a hook had already reviewed this turn
+- [ ] The user asked for this consult, and `consult_peer` was called once for it
 - [ ] Findings were checked against the code before they changed the work
 - [ ] A missing tool or login was reported, and the task continued
 
 ## Anti-patterns
 
-- Registering another `postToolUse` or `stop` hook for the same peer review
+- Consulting a peer the user did not ask for
+- Registering a `PostToolUse` or `Stop` hook for peer review
 - Calling `claude` or `codex` yourself, or calling `jev_decide` to decide the consult
 - Treating a peer verdict as permission to skip tests
 - Vendoring llm-jury into a target repo

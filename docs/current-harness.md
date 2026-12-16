@@ -28,19 +28,12 @@ Before any outbound email job that sends more than 50 emails in total, and befor
 any automated or cold outreach of any size, load and follow the `protect-email`
 skill. That sentence is in the global instruction example.
 
-## Optional cross-CLI review
+## Second opinion on request
 
-Install the `llmjury` CLI separately and confirm `llmjury review-hook --help` works.
-The example registers `llmjury review-hook --host claude` as a Stop hook with a
-600-second timeout. The other CLI reviews uncommitted changes: first against HEAD,
-then against the previous session snapshot. Review state lives under
-`~/.llmjury/review-hook/`.
-
-Clean trees, non-Git directories, excluded origins, nested calls and an explicit
-`LLMJURY_CROSS_REVIEW=off` are skipped. A missing CLI, timeout or error allows the
-turn to finish. Silence is not proof of approval. Supported findings still need
-fixes and the repository's real checks. The hook never grants merge, deploy or
-sending permission.
+Another model reviews work only when the user asks for it, with `/consult` or a plain request
+for a second opinion. The skill makes one call to llm-jury's `consult_peer` MCP tool. This
+profile registers no review hook: the automatic Stop and first-edit reviews were removed in
+December 2026. Check a peer's answer against the code and run the repository's real checks.
 
 Merge hook entries into the active settings; do not overwrite unrelated hooks.
 This repository does not vendor the review engine, ClaudeMem, Corpus, JEV or gstack.
@@ -65,9 +58,6 @@ remain separate local services; the examples neither install nor modify them.
 
 Global template: [`CLAUDE.md.global.example`](../examples/CLAUDE.md.global.example).
 
-Claude reads the default profile or `CLAUDE_CONFIG_DIR`. Add the review hook to
-each profile that should run it. The organization-settings overlay carries the
-review hook so reapplying it preserves that registration; it does not replace
-organization hooks. `examples/hooks.json.example` contains just the review entry.
-The optional browser shim is in `scripts/gstack-browser-shim.sh`; it is not run
-by the review-only example.
+Claude reads the default profile or `CLAUDE_CONFIG_DIR`. The organization-settings overlay
+registers no hooks and does not replace organization hooks.
+The optional browser shim is in `scripts/gstack-browser-shim.sh`.

@@ -17,15 +17,13 @@ Runtime logs for the GUI environment LaunchAgent live under `~/.local/state/`; t
 ## Current profile (2026-10-23)
 
 The current setup uses stock Claude Code, ClaudeMem work state, Corpus retrieval,
-JEV routing and optional Claude ↔ Codex review. The sanitized
+JEV routing and a second opinion on request (`/consult`). The sanitized
 [global instructions](examples/CLAUDE.md.global.example) and
 [current profile](docs/current-harness.md) capture that setup without credentials,
 private organization context, sessions or memory databases.
 
-[The review-only hook example](examples/hooks.json.example) uses
-`llmjury review-hook --host claude`. Merge it into every intended active profile;
-install the CLI separately and preserve existing hooks. The settings overlay also
-retains this review registration when reapplied. An optional copy of the installed
+No review hook is part of the profile: another model is asked only through `/consult`, and
+the settings overlay no longer registers one. An optional copy of the installed
 browser shim is included; it only runs when explicitly registered.
 
 The remaining sections document optional utilities and historical setup details;
@@ -1703,11 +1701,11 @@ here sees it before the global profile is reinstalled.
 
 ## Peer second opinion (`/consult`)
 
-`skills/consult` tells Claude, Codex and Cursor when to ask another model for a read-only second
-opinion and how: one call to llm-jury's `consult_peer` MCP tool. Use it before a material design
-or code decision, after the same check fails twice, or before reporting a non-trivial change done.
-The skill adds no hooks and calls no model itself. The automatic reviews and JEV routing stay in
-[llm-jury](https://github.com/Screddyice/llm-jury), which also covers Cursor cloud agents.
+`skills/consult` lets you ask another model for a read-only second opinion from Claude, Codex or
+Cursor. It makes one call to the `consult_peer` MCP tool from
+[llm-jury](https://github.com/Screddyice/llm-jury). It runs only when you ask: type `/consult` or
+ask for a second opinion. Agents are told never to start one themselves, and the automatic
+first-edit and end-of-turn reviews are gone.
 `skills-sync.py apply` links it into each host like the other skills here.
 
 Cloud machines start fresh, so each cloud environment installs the harness in its setup step.
@@ -1747,7 +1745,7 @@ smart-agents is checked out on a local `cloud-pin` branch. That lets its Codex i
 Text outside the markers is kept, a second run changes nothing, and a start marker with no end
 marker stops it rather than guessing. Name skills as arguments (`| bash -s madr`) to link them as
 well as `/consult`; an unknown name fails. The harness itself follows `main` on every build; set
-`CLOUD_SKILLS_REF=<tag or branch>` before `bash` to pin it. It does not install review hooks, CLIs
+`CLOUD_SKILLS_REF=<tag or branch>` before `bash` to pin it. It does not install CLIs
 or logins: those, and the `consult_peer` tool, come from llm-jury's cloud install. The `|| echo`
 keeps a GitHub outage from failing the whole build, so read the build log for
 `cloud-bootstrap: Claude harness <commit> installed`.
