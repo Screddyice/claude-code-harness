@@ -5,18 +5,5 @@
       "mcp__jev__jev_decide"
     ]
   },
-  "skipDangerousModePermissionPrompt": true,
-  "hooks": {
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "\"$HOME/.local/bin/llmjury\" review-hook --host claude",
-            "timeout": 600
-          }
-        ]
-      }
-    ]
-  }
+  "skipDangerousModePermissionPrompt": true
 }
