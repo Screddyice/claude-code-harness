@@ -49,5 +49,5 @@ Keep it on test and local app surfaces.
 - Do **not** pass `--extension`, `--cdp-endpoint`, or a `--user-data-dir` that points at a signed-in personal Chrome/Edge profile unless the user explicitly asks to attach to that profile.
 - Do **not** pass `--allow-unrestricted-file-access` or `--allowed-hosts *` unless the user explicitly needs that and understands the risk.
 - Do not use it to log into the user's personal accounts, to bypass authentication, or to access RS21 or other out-of-scope systems.
-- Pull-request actions only on `teamnebula-ai` repositories. Never act on RS21 repositories. Skip archived repositories.
+- Do not perform pull-request actions through this skill. Never act on RS21 repositories. Skip archived repositories.
 - Never print secrets, session cookies, or credentials you see in the browser or DevTools. Redact them.

@@ -61,9 +61,6 @@ def claude_profiles(home):
     config_dir = os.environ.get("CLAUDE_CONFIG_DIR") if home == Path.home() else None
     if config_dir and Path(config_dir).expanduser() != home / ".claude":
         found.append(Path(config_dir).expanduser())
-    team = home / "TeamNebula/team-context"
-    if team.is_dir() and team not in found:
-        found.append(team)
     return [p for p in found if p.is_dir()]
 
 
@@ -116,7 +113,7 @@ def write_cursor_rule(home, report, check):
     body = ("---\ndescription: Route delegated sub-tasks to the best model for the task.\n"
             "alwaysApply: true\n---\n\n" + GUIDE.format(host="cursor") +
             "\n\nOn Cursor use only Shawn's personal account: `cursor-agent-personal` for the CLI, "
-            "the personal account for Cloud Agents. Never switch or use the Team Nebula login.\n")
+            "the personal account for Cloud Agents.\n")
     if path.exists() and path.read_text() == body:
         return True
     if check:

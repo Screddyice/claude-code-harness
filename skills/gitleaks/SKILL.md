@@ -55,6 +55,6 @@ The official GitHub Action (`gitleaks/gitleaks-action`) may require a license fo
 
 ## Safety
 
-- Pull-request actions only on `teamnebula-ai` repositories. Never act on RS21 repositories. Skip archived repositories.
+- Do not perform pull-request actions through this skill. Never act on RS21 repositories. Skip archived repositories.
 - Never print secrets. Redact in all output, including "helpful" snippets and command traces.
 - Do not commit `.gitleaks.toml` allowlists that encode live secret values.

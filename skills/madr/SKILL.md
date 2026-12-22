@@ -37,7 +37,7 @@ File name: `NNNN-short-title-in-kebab-case.md` (four-digit number).
 2. List **Decision Drivers** and **Considered Options** (at least two options when they exist).
 3. Record the **Decision Outcome**, consequences (good and bad), and how compliance will be confirmed.
 4. Fill **Pros and Cons of the Options**. Set `status` to `proposed` until the decision is accepted.
-5. Open a review of the ADR. Pull-request actions only on `teamnebula-ai` repositories. Never act on RS21 repositories. Skip archived repositories.
+5. Open a review of the ADR. Do not perform pull-request actions through this skill. Never act on RS21 repositories. Skip archived repositories.
 
 Keep ADRs short and about one decision. Link related ADRs under **More Information**. When a decision is replaced, set the old ADR to `superseded by ADR-NNNN` and add a new file; do not rewrite history in place.
 

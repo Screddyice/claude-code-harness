@@ -54,5 +54,5 @@ Use alongside systematic debugging; this skill is the DevTools attachment, not a
 
 - The server exposes the browser's contents to the agent. Do not attach to a signed-in personal Chrome profile (`--user-data-dir` of a real user profile, or a persistent profile that already holds cookies) unless the user explicitly asks.
 - Prefer `--isolated`. Do not record or print cookies, `Authorization` headers, or passwords from the network panel.
-- Pull-request actions only on `teamnebula-ai` repositories. Never act on RS21 repositories. Skip archived repositories.
+- Do not perform pull-request actions through this skill. Never act on RS21 repositories. Skip archived repositories.
 - Official support is Google Chrome / Chrome for Testing, not arbitrary Chromium forks.

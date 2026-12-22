@@ -10,11 +10,11 @@
         <string>/path/to/claude-code-harness/scripts/set-gui-env.sh</string>
     </array>
     <!-- Key names only. set-gui-env.sh reads the values from ~/projects/.env
-         (or ~/.claude.json for NEBOS_OS_BEARER_TOKEN) and never writes them here. -->
+         and never writes them here. -->
     <key>EnvironmentVariables</key>
     <dict>
         <key>GUI_ENV_KEYS</key>
-        <string>CMEM_PRO_TOKEN NEBOS_OS_BEARER_TOKEN</string>
+        <string>CMEM_PRO_TOKEN</string>
     </dict>
     <key>RunAtLoad</key>
     <true/>
