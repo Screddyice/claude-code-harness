@@ -13,7 +13,7 @@ Screddy's IDE runs a local T3 Code server on Shawn's Mac. Drive it with its bund
 
 ## Preflight (one Shell call)
 
-- Machine: Screddys MacBook Pro, machineId `e2385f1f-7500-4e66-b780-17e147cc1807` (user `screddy`). Every call raises an approval card, so batch steps into one command.
+- Machine: Shawn's registered MacBook Pro. Look up its machineId in the connected-device list. Every call raises an approval card, so batch steps into one command.
 - The Mac's shell is **zsh**: unquoted `$var` does NOT word-split. Write subcommands literally (`$T thread show ...`), never `$T $sub` where sub="thread show".
 - Binary: `~/.screddys-ide/bin/t3` (shell launcher for the app's bundled CLI). Data dir: `~/.screddys-ide`.
 - Health: `curl -s -m 5 -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3773/` must print `200`.

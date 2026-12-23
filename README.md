@@ -1636,10 +1636,8 @@ bash scripts/audit-stale-instructions.sh
 
 ## CI
 
-Crow runs `.woodpecker.yaml` on every pull request and on pushes to `main`, on the Crow
-server on the src box (https://ci.os.shawn-reddy.com). A green `ci/crow/...` status on the
-PR head is the merge check. The
-pipeline has two steps. The first runs `shellcheck -S warning` over every shell script,
+GitHub Actions runs `.github/workflows/ci.yml` on pull requests and on pushes to `main`.
+It has two jobs. The first runs `shellcheck -S warning` over every shell script,
 including the extensionless ones such as `scripts/qwen` and `scripts/gbrowse`. The second
 parses every script, runs `scripts/verify.sh` and both audits, then runs each
 `scripts/test-*` file.
@@ -1650,19 +1648,6 @@ run on the Mac before you change the scripts they cover:
 (`zprint`, `vm_stat`, `launchctl`) and `test-set-gui-env.sh` (`PlistBuddy`).
 `test-mcp-headers.sh` checks the `launchctl` fallback on macOS and, elsewhere, checks that
 the fallback is never consulted.
-
-To run the same pipeline locally:
-
-```bash
-DOCKER_HOST=unix://$HOME/.colima/default/docker.sock ~/.local/bin/crow exec --local \
-  --repo-path "$PWD" --backend-engine docker --pipeline-event push \
-  --commit-branch "$(git branch --show-current)" --commit-sha "$(git rev-parse HEAD)" \
-  --repo Screddyice/claude-code-harness .woodpecker.yaml
-```
-
-GitHub Actions does not run on pushes or pull requests, so each commit is built once.
-`.github/workflows/ci.yml` holds the same two jobs and starts only by hand
-(`gh workflow run CI --ref <branch>`), for when Crow is down.
 
 ## Weekly skills sync across hosts
 
@@ -1794,10 +1779,3 @@ python3 scripts/test-harness-weekly.py
 The weekly skill-sync job should run in a later hour (Monday 10:15 suggested)
 and share `~/.local/state/screddy-weekly/last-notify.json` so two texts are not
 sent in the same hour.
-
-## CI on Crow: one build per commit (2026-12-02)
-
-Crow CI on the src box (https://ci.os.shawn-reddy.com) builds pull requests, manual
-runs and pushes to the default branch. A push to any other branch no longer builds
-on its own, because the pull request build already covers that commit. This halves
-the builds per pull request and the GitHub API calls Crow makes for them.
