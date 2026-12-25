@@ -22,9 +22,11 @@ JEV routing and a second opinion on request (`/consult`). The sanitized
 [current profile](docs/current-harness.md) capture that setup without credentials,
 private organization context, sessions or memory databases.
 
-No review hook is part of the profile: another model is asked only through `/consult`, and
-the settings overlay no longer registers one. An optional copy of the installed
-browser shim is included; it only runs when explicitly registered.
+No review hook or Linear hook is part of the profile: another model is asked only
+through `/consult` or `/plg-consult`. Cloud bootstrap also installs Implegence
+PLG skills and Implegence PLG Push (`Implegence/plg-push`), whose checkout review uses Devin
+only. An optional copy of the installed browser shim is included; it only runs
+when explicitly registered.
 
 The remaining sections document optional utilities and historical setup details;
 their presence does not mean the current profile installs them. Retired
@@ -1650,6 +1652,8 @@ runs `scripts/cloud-components.sh claude`, which installs what every harness sha
 
 | Piece | What it does on the box |
 |---|---|
+| PLG skills | Clones `Implegence/plgos-skills` and installs those skills into the Claude, Agents, Codex and Cursor skill folders. Linear hooks are not installed. |
+| Implegence PLG Push | Clones `Implegence/plg-push` and installs it for checkout review. Review and proving use Devin only. |
 | `/consult` | Linked from this repo into `~/.claude/skills`, `~/.agents/skills`, `~/.codex/skills` and `~/.cursor/skills` |
 | smart-agents | `operational-lessons` linked the same way; `corpus_search` from the Claude plugin (`claude plugin install smart-agents@smart-agents`), from smart-agents' `examples/codex-cloud-install.sh` on Codex, or from the Cursor account plugin |
 | Token tracking | Token Monitor's cloud collector, which adds `token-hub-report` as Claude's `Stop` and `SessionEnd` hook; on Codex the same command is also a Codex `Stop` hook |

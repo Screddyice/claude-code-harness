@@ -4,6 +4,8 @@
 #
 #   bash ~/.local/share/claude-code-harness/scripts/cloud-components.sh claude|codex|cursor [skill ...]
 #
+# 0. Implegence PLG skills and Implegence PLG Push (Devin-only checkout review).
+#    Linear hooks and automatic peer review are not installed.
 # 1. Skills: /consult (this repo) and operational-lessons (smart-agents), linked into
 #    ~/.claude/skills, ~/.agents/skills, ~/.codex/skills and ~/.cursor/skills.
 # 2. smart-agents corpus_search: the Claude plugin when the claude CLI is present; for Codex,
@@ -81,6 +83,36 @@ prepare_token_paths() {
     && sudo -n touch "$report" \
     && sudo -n chown "$owner" "$report"
 }
+
+# 0. Implegence PLG skills and the Implegence PLG Push checkout tool.
+# Linear hooks and automatic peer review are not installed. Checkout review uses Devin only.
+# Tests set CLOUD_SKIP_PLG=1, or point PLG_SKILLS_REPO / PLG_PUSH_REPO at local stand-ins.
+if [ "${CLOUD_SKIP_PLG:-}" != 1 ]; then
+  plg_skills="$share/plgos-skills"
+  plg_skills_repo="${PLG_SKILLS_REPO:-https://github.com/Implegence/plgos-skills.git}"
+  if [ ! -d "$plg_skills/.git" ]; then
+    git clone -q --depth 1 "$plg_skills_repo" "$plg_skills" \
+      || step_failed plgos-skills-clone
+  fi
+  if [ -x "$plg_skills/install.sh" ]; then
+    for d in "${skill_dirs[@]}"; do
+      SKILLS_DIR="$d" bash "$plg_skills/install.sh" >/dev/null || step_failed plgos-skills-install
+    done
+  else
+    step_failed plgos-skills-install
+  fi
+
+  plg_push="$share/plg-push"
+  plg_push_repo="${PLG_PUSH_REPO:-${PLG_CMEM_PUSH_REPO:-https://github.com/Implegence/plg-push.git}}"
+  if [ ! -d "$plg_push/.git" ]; then
+    git clone -q --depth 1 "$plg_push_repo" "$plg_push" \
+      || step_failed plg-push-clone
+  fi
+  if [ -d "$plg_push/.git" ]; then
+    PYTHONPATH="$plg_push/src" python3 -m cmem_push install --source "$plg_push" >/dev/null \
+      || step_failed plg-push-install
+  fi
+fi
 
 # 1. Skills: /consult and any extra names given after the host, from this checkout.
 for name in consult "${@:2}"; do
