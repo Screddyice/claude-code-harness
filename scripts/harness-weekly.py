@@ -45,7 +45,6 @@ SYNC_CURSOR = HOME / "projects/SRC/claude-code-harness/scripts/sync-cursor.py"
 SMART_AGENTS_LAUNCHER = (
     HOME / "projects/SRC/smart-agents/plugin/bin/smart-agents-mcp"
 )
-TMN_LATEST = HOME / "TeamNebula/teamnebula/repos/tmn-skills-latest"
 MAX_NOTIFY_CHARS = 480
 NOTIFY_CAP_SECONDS = 3600
 
@@ -69,28 +68,18 @@ UPDATE_REPOS = [
     ("Claude Code harness", HOME / "projects/SRC/claude-code-harness", "claude-code-harness"),
     ("smart-agents", HOME / "projects/SRC/smart-agents", "smart-agents"),
     ("Codex harness", HOME / "projects/SRC/codex-harness", "codex-harness"),
-    ("Team Nebula skills", HOME / "projects/TMN/tmn-skills", "tmn-skills"),
-    ("Team Nebula skills install copy", TMN_LATEST, "tmn-skills-install"),
 ]
 
 # Inspect only. Never fetch, merge, or refresh these.
 REPORT_REPOS = [
-    ("older Team Nebula skills checkout", HOME / "TeamNebula/teamnebula/repos/tmn-skills-main"),
-    ("other Team Nebula skills checkout", HOME / "TeamNebula/teamnebula/repos/tmn-skills"),
 ]
 
 DRAFT_REPOS = [
     ("smart-agents", "Screddyice/smart-agents"),
     ("Claude Code harness", "Screddyice/claude-code-harness"),
     ("Codex harness", "Screddyice/codex-harness"),
-    ("Team Nebula skills", "teamnebula-ai/tmn-skills"),
 ]
 
-SKILL_LINK_DIRS = [
-    HOME / ".cursor/skills",
-    HOME / ".agents/skills",
-    HOME / ".claude/skills",
-]
 
 
 def log(message: str) -> None:
@@ -198,9 +187,7 @@ def dirty_skill_names(porcelain_text: str) -> list[str]:
     names = []
     for line in porcelain_text.splitlines():
         path = line[3:].strip() if len(line) > 3 else line
-        if "tmn-pager" in path and "pager" not in names:
-            names.append("pager-skill")
-        elif path and path not in names:
+        if path and path not in names:
             # keep a short, path-free hint
             base = Path(path.split(" -> ")[0]).name
             if base and base not in names:
@@ -305,25 +292,6 @@ def inspect_only(label: str, path: Path) -> RepoResult:
     if result.dirty:
         result.skipped = "dirty"
     return result
-
-
-def refresh_skill_links(dry_run: bool) -> list[str]:
-    notes = []
-    install = TMN_LATEST / "install.sh"
-    if not install.is_file():
-        return ["skills install script is missing from the live copy"]
-    for dest in SKILL_LINK_DIRS:
-        if dry_run:
-            check = run(["bash", str(install), "--check"], cwd=TMN_LATEST, env={**os.environ, "SKILLS_DIR": str(dest)})
-            if check.returncode != 0:
-                notes.append(f"skill links in {dest.name} need a refresh")
-            continue
-        out = run(["bash", str(install)], cwd=TMN_LATEST, env={**os.environ, "SKILLS_DIR": str(dest)})
-        if out.returncode != 0:
-            notes.append(f"skill link refresh failed for {dest.name}")
-        else:
-            notes.append(f"refreshed skill links in {dest.name}")
-    return notes
 
 
 def refresh_plugin_cache(dry_run: bool) -> list[str]:
@@ -490,7 +458,7 @@ def draft_summary(titles: list[str]) -> str:
     hints = []
     if "corpus_judge" in lowered or "corpus judge" in lowered:
         hints.append("a corpus judge tool")
-    design = sum(1 for t in titles if any(s in t.lower() for s in ("banner", "shape language", "tmn-design", "design")))
+    design = sum(1 for t in titles if any(s in t.lower() for s in ("banner", "shape language", "design")))
     if design == 1:
         hints.append("a design update")
     elif design > 1:
@@ -566,7 +534,7 @@ def compose_message(report: Report) -> str:
     if not report.changed and not needs:
         return "Weekly harness check: all good. Nothing needs you."
 
-    checked = "I checked the Claude Code harness, smart-agents, the Codex harness, and the Team Nebula skills."
+    checked = "I checked the Claude Code harness, smart-agents, and the Codex harness."
     if updated:
         pulled = f"I pulled the latest for {plain_join(updated)} and refreshed the installs."
         pulled_short = f"I pulled the latest for {plain_join(updated)}."
@@ -725,7 +693,6 @@ def run_check(dry_run: bool, do_notify: bool) -> Report:
         report.extras.append(result)
         log(f"leftover {label}: dirty={result.dirty} stale={result.stale} behind={result.behind} (left alone)")
 
-    report.installs.extend(refresh_skill_links(dry_run=dry_run))
     report.installs.extend(refresh_plugin_cache(dry_run=dry_run))
     report.installs.extend(refresh_mcp_launcher())
     for note in report.installs:

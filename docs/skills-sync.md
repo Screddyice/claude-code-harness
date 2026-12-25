@@ -10,8 +10,7 @@ Git, never a host folder. `config/skills-sync.json` lists the checkouts:
 
 | Source | Skills |
 | --- | --- |
-| `teamnebula-ai/tmn-skills` (`skills/`) | every `tmn-*` team skill |
-| `Screddyice/claude-code-harness` (`skills/`) | model-routing, protect-email, and the portable tool skills (gitleaks, trivy, axe-core, madr, uswds, spec-kit, playwright-mcp, chrome-devtools-mcp, tmn-jev-routing) |
+| `Screddyice/claude-code-harness` (`skills/`) | model-routing, protect-email, and the portable tool skills (gitleaks, trivy, axe-core, madr, uswds, spec-kit, playwright-mcp, chrome-devtools-mcp) |
 | `Screddyice/claude-code-harness` (`skills/grok-box/`) | Grok Bot–only skills and the box's variant of model-routing, used only for the Grok box |
 | `Screddyice/smart-agents` (`plugin/skills/`) | operational-lessons |
 
@@ -48,13 +47,13 @@ repos through a PR. A skill that exists only on one host is left alone and is no
      (Business, Enterprise and Edu plans), then `skills-sync.py mark-uploaded chatgpt`.
    - **Grok box**: the Mac cannot write the box. Build a bundle with
      `skills-sync.py bundle skills.tgz --host grok-box` and unpack it on the box. The Grok Bot library
-     (`/home/box/agent-data/workflows`) keeps a short `SKILL.md` stub for each `tmn-*` skill that points
+     (`/home/box/agent-data/workflows`) keeps a short `SKILL.md` stub for each shared skill that points
      at the full folder in the synced user-skill store (`/cursor/stores/user/skills`). Check both:
      `skills-sync.py verify-dir /cursor/stores/user/skills --host grok-box --manifest manifest.json`, then
      `skills-sync.py verify-dir /home/box/agent-data/workflows --host grok-box --manifest manifest.json`
      for skills missing from the library (stale stubs there are expected). Copy stale folders into the
      store after backing them up, and add missing library skills with the bot's own skill tool.
-     `model-routing` and `tmn-x` are box variants.
+     `model-routing` has a box variant.
    - **Claude cloud and Cursor cloud**: sessions start fresh. model-routing ships in the environment setup
      script from `scripts/build-model-routing-cloud-setup.py`; rebuild and paste it when that skill changes.
      Other skills from this repo install with one line in the environment's install or setup step

@@ -66,6 +66,6 @@ Summarize path, vulnerability or rule ID, severity, and fixed version when prese
 
 ## Safety
 
-- Pull-request actions only on `teamnebula-ai` repositories. Never act on RS21 repositories. Skip archived repositories.
+- Do not perform pull-request actions through this skill. Never act on RS21 repositories. Skip archived repositories.
 - Never print secrets, tokens, or private keys.
 - Do not upload scan outputs that may contain secret values to public gists or tickets without redaction.

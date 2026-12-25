@@ -1,12 +1,6 @@
 {
   "sources": [
     {
-      "id": "tmn",
-      "repo": "teamnebula-ai/tmn-skills",
-      "checkout": "~/TeamNebula/teamnebula/repos/tmn-skills-latest",
-      "skills": "skills"
-    },
-    {
       "id": "harness",
       "repo": "Screddyice/claude-code-harness",
       "checkout": "~/projects/SRC/claude-code-harness",
@@ -68,8 +62,7 @@
   },
   "variants": {
     "grok-box": [
-      "model-routing",
-      "tmn-x"
+      "model-routing"
     ]
   },
   "plugins": [
@@ -82,18 +75,12 @@
   "manual_hosts": {
     "claude-ai": {
       "skip": [
-        "tmn-x",
-        "tmn-xdm",
-        "tmn-respond",
         "model-routing"
       ],
       "steps": "claude.ai has no skills API for personal or Team accounts. Open claude.ai > Settings > Capabilities > Skills (or, as org Owner, Organization settings > Plugins & skills > Add > Upload a skill), upload each zip, then run: skills-sync.py mark-uploaded claude-ai"
     },
     "chatgpt": {
       "skip": [
-        "tmn-x",
-        "tmn-xdm",
-        "tmn-respond",
         "model-routing"
       ],
       "steps": "ChatGPT has no skills upload API. Open chatgpt.com > Plugins > Skills > Add > Upload from your computer (Business/Enterprise/Edu plans), upload each zip, then run: skills-sync.py mark-uploaded chatgpt"
@@ -102,7 +89,7 @@
   "report_only": [
     {
       "label": "Grok box",
-      "steps": "The Mac cannot write the Grok box. From the box, unpack a bundle (skills-sync.py bundle skills.tgz --host grok-box) and run `skills-sync.py verify-dir /cursor/stores/user/skills --host grok-box --manifest manifest.json` (full TMN skill folders the Grok library points to), then `verify-dir /home/box/agent-data/workflows --host grok-box --skill-md-only` for the library itself; copy stale folders into the store and add missing library skills with the bot's skill tool."
+      "steps": "The Mac cannot write the Grok box. From the box, unpack a bundle (skills-sync.py bundle skills.tgz --host grok-box) and run `skills-sync.py verify-dir /cursor/stores/user/skills --host grok-box --manifest manifest.json` (full skill folders the Grok library points to), then `verify-dir /home/box/agent-data/workflows --host grok-box --skill-md-only` for the library itself; copy stale folders into the store and add missing library skills with the bot's skill tool."
     },
     {
       "label": "Claude cloud environments",

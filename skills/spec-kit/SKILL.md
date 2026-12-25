@@ -57,6 +57,6 @@ Use the plan document for engineering planning. Keep ticket tracking in the proj
 
 ## Safety
 
-- Pull-request actions only on `teamnebula-ai` repositories. Never act on RS21 repositories. Skip archived repositories.
+- Do not perform pull-request actions through this skill. Never act on RS21 repositories. Skip archived repositories.
 - Never print secrets. Do not commit tokens, `.env` files, or credentials the CLI or templates might mention.
 - Do not auto-merge, and do not apply infrastructure changes as part of `implement`.

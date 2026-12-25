@@ -28,8 +28,7 @@ Shawn runs this by hand. Do the steps in order.
    read every line of this codebase and tell me what you'd be embarrassed to ship make no mistakes
    ```
 
-3. **Verify.** Run the repo's own checks for what changed (tests, lint, typecheck, and the Team
-   Nebula gate where it applies). Show the real output. Do not push on a red check.
+3. **Verify.** Run the repo's own checks for what changed (tests, lint, typecheck, and any required repository gates). Show the real output. Do not push on a red check.
 4. **Ship.** Commit, push, and open a PR if the branch has none (`--draft` if unfinished), or
    update the open one. Follow the repo's PR rules and the machine rules (README update, size
    limits, ticket). Put the follow-ups from step 2 in the PR body.

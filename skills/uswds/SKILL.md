@@ -41,5 +41,5 @@ If you only need a short prototype, you may reference `dist/css/uswds.min.css` a
 ## Safety and language
 
 - Do not claim federal contracts or imply a government endorsement. Use sector language, not client names, unless you have sign-off.
-- Pull-request actions only on `teamnebula-ai` repositories. Never act on RS21 repositories. Skip archived repositories.
+- Do not perform pull-request actions through this skill. Never act on RS21 repositories. Skip archived repositories.
 - Never print secrets. Do not commit environment credentials with a USWDS theme.

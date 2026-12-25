@@ -10,7 +10,7 @@ Usage:
   skills-sync.py install-launchd [--weekday 1 --hour 9 --minute 15]
 
 Source of truth is the git checkouts named in config/skills-sync.json (by default
-teamnebula-ai/tmn-skills, Screddyice/claude-code-harness and Screddyice/smart-agents).
+Screddyice/claude-code-harness and Screddyice/smart-agents).
 `apply` fast-forwards each clean checkout on its default branch (never pushes,
 never resets), then for every local host (Claude Code, Cursor, Codex):
 

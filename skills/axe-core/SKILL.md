@@ -55,6 +55,6 @@ For each violation: rule ID, impact, WCAG tags, selector, and a short failure su
 
 ## Safety
 
-- Pull-request actions only on `teamnebula-ai` repositories. Never act on RS21 repositories. Skip archived repositories.
+- Do not perform pull-request actions through this skill. Never act on RS21 repositories. Skip archived repositories.
 - Never print secrets or personal data found in page content. Redact them.
 - Only scan URLs or apps you are authorized to test (local, staging, or the client's agreed surface).

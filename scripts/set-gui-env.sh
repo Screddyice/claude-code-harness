@@ -37,19 +37,6 @@ read_env_value() {
       [ -n "$value" ] && { printf '%s' "$value"; return; }
     fi
   fi
-  if [ "$key" = NEBOS_OS_BEARER_TOKEN ] && [ -r "$HOME/.claude.json" ]; then
-    /opt/homebrew/bin/python3 - "$HOME/.claude.json" <<'PYTHON'
-import json
-import sys
-try:
-    config = json.load(open(sys.argv[1]))
-    header = config["mcpServers"]["srcos"]["headers"]["Authorization"]
-except (OSError, ValueError, KeyError, TypeError):
-    raise SystemExit(0)
-if isinstance(header, str) and header.lower().startswith("bearer "):
-    print(header[7:].strip(), end="")
-PYTHON
-  fi
 }
 
 # Secrets. A missing file skips this block and leaves the derived value below

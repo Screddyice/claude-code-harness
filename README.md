@@ -130,10 +130,9 @@ claude-code-harness/
 │   ├── claude-manual-update             # checksum-verified update worker
 │   ├── statusline.sh                     # Claude model and session status source
 │   ├── test-statusline.sh                # status-line fixture tests
-│   ├── hooks/                        # capture gate, manual team-context sync, login-expiry and browse watchdogs
+│   ├── hooks/                        # capture gate, login-expiry and browse watchdogs
 │   ├── mcp-headers.py                # MCP auth headers read from the environment at call time
 │   ├── set-gui-env.sh                # publishes named keys into the macOS GUI domain
-│   ├── team-context-pull.sh          # pulls team-context and re-applies personal settings
 │   ├── swarm/                        # cross-CLI parallel agent dispatch engine
 │   ├── test-swarm.sh                 # swarm pytest suite runner
 │   ├── track-branch-pr.sh             # pushes a branch and opens/updates its draft PR
@@ -146,52 +145,9 @@ claude-code-harness/
 │   └── test-kernel-zone-watchdog.sh  # watchdog unit tests (parsing, thresholds, snapshots)
 ```
 
-## team-context memory sync (manual)
+## Local profile
 
-`scripts/hooks/team-context-autosync.sh` commits and pushes `memory/` and `projects-context/` in
-`~/TeamNebula/team-context` to whatever branch that repo is on. It runs only when you call it,
-which is what `/tmn-sync` does. Do not register it as a Stop or SessionStart hook: automatic
-context capture for Team Nebula was retired on 2026-10-09, and context changes now go up as
-individual PRs.
-
-```bash
-scripts/hooks/team-context-autosync.sh status   # branch, pause state, pending, recent runs
-scripts/hooks/team-context-autosync.sh now      # sync immediately
-scripts/test-team-context-autosync.sh           # run after changing the script
-```
-
-## Claude starts in bypass-permissions mode
-
-Typing `claude` opens a session with `permissions.defaultMode` set to `bypassPermissions` and
-`skipDangerousModePermissionPrompt` on, so no tool call waits for approval and there is no
-startup confirmation. Shift+Tab still switches modes inside a session.
-
-Both config dirs carry it, because which one loads depends on how Claude starts:
-
-| Launch | Settings file read |
-|---|---|
-| `claude` in a shell (`.zshrc` exports `CLAUDE_CONFIG_DIR`) | `~/TeamNebula/team-context/settings.json` |
-| Desktop app, or any process without that variable | `~/.claude/settings.json` |
-
-team-context's `settings.json` is tracked and shared with the team, so the personal values live
-in `~/.claude/team-context-settings.overlay.json` (template:
-`examples/team-context-settings.overlay.json`) and never get committed there.
-`scripts/team-context-pull.sh` pulls team-context `main` and layers the overlay back on;
-`apply` re-layers it without pulling. A local edit that is in neither the tracked file nor the
-overlay stops the pull, so nothing is lost silently.
-
-```bash
-cp scripts/team-context-pull.sh ~/.claude/scripts/
-cp examples/team-context-settings.overlay.json ~/.claude/team-context-settings.overlay.json
-~/.claude/scripts/team-context-pull.sh apply
-scripts/test-team-context-pull.sh
-```
-
-What this gives up: permission prompts and the auto-mode classifier no longer stop merges,
-pushes, deletes or sends. The team-context PR guard is a hook, not a permission rule, so it still
-checks `git push` and `gh pr create`. The excluded-repository list and the other rules in `~/.claude/CLAUDE.md` still
-apply, but nothing in the harness enforces them. To go back, set `defaultMode` to `auto` in both
-places and rerun `apply`.
+Use the personal Claude profile in `~/.claude`. Skill sync reads the repositories listed in `config/skills-sync.json`.
 
 ## Who This Is For
 
@@ -316,7 +272,7 @@ arrives fresh. One `read_file` page holds up to 8,000 chars. A 1,065-line
 README takes nine reads, and by the fifth the first page shows as
 `[Old tool result content cleared]`.
 
-On 2026-09-20 a session in `TMN/hypercrawl` spent 70 minutes in that loop. Qwen
+On 2026-09-20 a session in a repository spent 70 minutes in that loop. Qwen
 read a 184-line build plan, paged through the README, lost the plan, read the
 plan again, lost the README, and kept going until the user cancelled. The repeat
 guard never stopped it: each pass shifted the offset by a line (`133` then
@@ -596,7 +552,7 @@ started on claude-mem's behalf. An explicit `--mcp` still wins over it.
 `prompts/qwen-tools.md` to the session's system prompt.
 
 Both halves were missing, and together they produced a specific failure: the model
-would answer *"Pulling the latest HyperCrawl from the repo now"* and then nothing
+would answer *"Pulling the latest changes from the repo now"* and then nothing
 happened. The old default, `--tools mcp`, disallowed `Bash Read Write Edit Glob Grep`
 — so it had no way to pull anything — and nothing in its context said the tools it did
 have were real rather than a description of what someone else would do. A local model
@@ -1303,11 +1259,6 @@ launcher reads `JEV_OPENROUTER_API_KEY` from its environment or its protected
 runtime file. Existing OpenAI accounts and the local admission, lease and lock
 checks still apply. `qwen raw` has no tools and uses local judgments.
 
-Claude runs `jev_decide` without a permission prompt when the overlay allows it.
-Keep `"allow": ["mcp__jev__jev_decide"]` under `permissions` in
-`~/.claude/team-context-settings.overlay.json` (the template includes it). Add it
-to the overlay rather than to team-context's tracked `settings.json`, so the rule
-survives `team-context-pull.sh` and stays off the shared team config.
 
 Qwen Code keeps its existing MCP selection by default; `--mcp cmem` restricts it
 to memory and available JEV, and `--mcp none` excludes MCP servers. Codex and
@@ -1395,7 +1346,7 @@ Claude Code on this Mac runs from two config folders: `~/.claude` and the Team
 Nebula folder set through `CLAUDE_CONFIG_DIR`. Each folder needs its own copy of
 every MCP server and plugin below.
 
-**JEV.** Both `~/.claude.json` and `team-context/.claude.json` register the `jev`
+**JEV.** `~/.claude.json` registers the `jev`
 stdio server at `~/.local/bin/jev-mcp`. Claude Desktop registers it too. The
 routing guidance in `~/.claude/CLAUDE.md` sits between `jev-routing` markers. It
 comes from `deploy/jev/routing.md` in your private deploy repository. Edit that file and rerun
@@ -1405,8 +1356,7 @@ its installer; edits made directly to the block are lost on the next install:
 python3 deploy/jev/install.py --runtime "$(readlink ~/.local/share/jev/current)" --node /opt/homebrew/bin/node
 ```
 
-Team Nebula sessions read the same guidance from `team-context/CLAUDE.local.md`,
-which the installer does not touch, so update that copy by hand. The guidance
+The guidance
 includes a batch rule: when the same judgment repeats across many items, the agent
 works a few by hand, then writes a script. JEV answers each typed question in the
 script, and the agent handles only the items JEV marks for review. Every call is
@@ -1496,10 +1446,7 @@ launchctl getenv CMEM_PRO_TOKEN >/dev/null && echo published
 ```
 
 `GUI_ENV_KEYS` selects which keys to publish (default `CMEM_PRO_TOKEN`) and `GUI_ENV_SOURCE` the
-file to read. The example plist sets `GUI_ENV_KEYS` to `CMEM_PRO_TOKEN NEBOS_OS_BEARER_TOKEN`, the
-pair this Mac publishes; edit that line to add a key. A one-line `~/projects/.env` pointer is followed when the generated file is present.
-For `NEBOS_OS_BEARER_TOKEN`, the publisher also uses the existing authenticated SRCOS header in
-`~/.claude.json` when the env source is unavailable. Secret values are never written into the
+file to read. The example publishes only `CMEM_PRO_TOKEN`. Secret values are never written into the
 plist or log; the log records only the key name and a character count. A missing file or key exits
 0 with a message rather than failing login.
 
@@ -1551,11 +1498,6 @@ claude mcp get cmem        # Status: ✔ Connected
 
 Arguments are `HEADER VAR [SCHEME]`. A missing variable exits 1 and names the variable, so Claude
 Code reports the server as needing authentication instead of connecting without credentials.
-
-Since 2026-09-26 the Team Nebula config (`~/TeamNebula/team-context/.claude.json`, the file a
-session reads when `CLAUDE_CONFIG_DIR` points there) uses it for `cmem` (`CMEM_PRO_TOKEN`),
-`srcos` (`NEBOS_OS_BEARER_TOKEN`) and both Composio servers (`TMN_COMPOSIO_API_KEY`, which
-`set-gui-env.sh` does not publish). `~/.claude.json` still carries those values inline.
 
 Tests: `scripts/test-mcp-headers.sh` (9 assertions; stubs `launchctl` and uses a fixture env
 file, and checks that the value never reaches stderr).
@@ -1653,7 +1595,7 @@ the fallback is never consulted.
 
 `scripts/skills-sync.py` keeps the shared skills the same in Claude Code, Cursor, Codex and Screddy's IDE
 (its Claude profile, `~/.claude-nebby-alt/skills`) on the Mac, and reports what claude.ai, ChatGPT, the Grok box and the cloud environments need by hand. Git is the
-source of truth: `teamnebula-ai/tmn-skills`, this repo's `skills/` and `Screddyice/smart-agents`. It
+source of truth: this repo's `skills/` and `Screddyice/smart-agents`. It
 runs weekly from launchd and texts one plain summary through the iMessage bridge. Details:
 [docs/skills-sync.md](docs/skills-sync.md).
 
@@ -1758,15 +1700,15 @@ route-model probe --host cursor                   # record which mapped models t
 Claude Code is automatic through a PreToolUse hook on Agent/Task calls. Codex, Cursor and Screddy
 IDE agents follow the skill (and the Cursor rule / Codex AGENTS.md block the installer adds). A
 model the account can't use (for example a plan's weekly usage) is marked unavailable for 24 hours
-and the next candidate in the policy is used. Cursor runs use `cursor-agent-personal`, the personal
-account's CLI, never the default Team Nebula login.
+and the next candidate in the policy is used. On this Mac, both `cursor-agent` and `cursor-agent-personal` use the personal profile.
+The current CLI reads `GROK_HOME`. After CLI updates, verify both commands with `whoami` before delegating.
 
 
 ## Weekly harness check
 
 `scripts/harness-weekly.py` is a Monday-morning job on this Mac. It fetches and
-fast-forwards this repo, smart-agents, the Codex harness, and the Team Nebula
-skills when those checkouts are clean, refreshes the installs, verifies model
+fast-forwards this repo, smart-agents and the Codex harness
+when those checkouts are clean, refreshes the installs, verifies model
 routing and Mission Control's pinned Grok, and texts a plain summary through
 the iMessage bridge. It never force-updates, never discards local changes, and
 never commits or pushes.
