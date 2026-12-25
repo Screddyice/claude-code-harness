@@ -175,7 +175,7 @@ if bash "$repo/scripts/cloud-bootstrap.sh" no-such-skill >/dev/null 2>&1; then
   fail "unknown skill did not fail"
 fi
 
-# PLG skills and Implegence cmem-push install from local stand-ins, with no Linear or review hook.
+# PLG skills and Implegence PLG Push install from local stand-ins, with no Linear or review hook.
 plg="$tmp/plgos-skills"
 mkdir -p "$plg/skills/plg-lin"
 printf -- '---\nname: plg-lin\n---\n' > "$plg/skills/plg-lin/SKILL.md"
@@ -190,16 +190,16 @@ chmod +x "$plg/install.sh"
 git -C "$plg" init -q -b main
 git -C "$plg" add -A
 commit_all "$plg" -m plg
-push="$tmp/cmem-push"
+push="$tmp/plg-push"
 mkdir -p "$push/src/cmem_push"
 printf 'import sys\nsys.exit(0)\n' > "$push/src/cmem_push/__main__.py"
 git -C "$push" init -q -b main
 git -C "$push" add -A
 commit_all "$push" -m push
-CLOUD_SKIP_PLG='' PLG_SKILLS_REPO="$plg" PLG_CMEM_PUSH_REPO="$push" \
+CLOUD_SKIP_PLG='' PLG_SKILLS_REPO="$plg" PLG_PUSH_REPO="$push" \
   bash "$components" claude >"$tmp/out" 2>&1 || fail "PLG install failed: $(cat "$tmp/out")"
 [ -L "$HOME/.claude/skills/plg-lin" ] || fail "plg-lin not linked"
-[ -d "$HOME/.local/share/cmem-push/.git" ] || fail "Implegence cmem-push not cloned"
+[ -d "$HOME/.local/share/plg-push/.git" ] || fail "Implegence PLG Push not cloned"
 if grep -R -q 'linear' "$HOME/.claude/settings.json" "$HOME/.codex/hooks.json" 2>/dev/null; then
   fail "a Linear hook was installed"
 fi

@@ -56,8 +56,8 @@ Ask another model for a second opinion only when the user asks (`/consult`,
 `consult_peer` MCP tool. `/plg-consult` then decides whether the peer result is
 better than the current answer. Never start one yourself and never register a
 review hook. Linear ticket linking happens only when someone invokes `/plg-lin`.
-Checkout review, when this harness runs it, uses the Implegence `cmem-push` copy
-and Devin only. The answer is advisory: check it against the code and run the
+Checkout review, when this harness runs it, uses Implegence PLG Push
+(`Implegence/plg-push`) and Devin only. The answer is advisory: check it against the code and run the
 relevant checks yourself.
 <!-- harness-current:end -->
 

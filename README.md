@@ -24,7 +24,7 @@ private organization context, sessions or memory databases.
 
 No review hook or Linear hook is part of the profile: another model is asked only
 through `/consult` or `/plg-consult`. Cloud bootstrap also installs Implegence
-PLG skills and the Implegence `cmem-push` copy, whose checkout review uses Devin
+PLG skills and Implegence PLG Push (`Implegence/plg-push`), whose checkout review uses Devin
 only. An optional copy of the installed browser shim is included; it only runs
 when explicitly registered.
 
@@ -1668,7 +1668,7 @@ runs `scripts/cloud-components.sh claude`, which installs what every harness sha
 | Piece | What it does on the box |
 |---|---|
 | PLG skills | Clones `Implegence/plgos-skills` and installs those skills into the Claude, Agents, Codex and Cursor skill folders. Linear hooks are not installed. |
-| Implegence `cmem-push` | Clones `Implegence/cmem-push` and installs it for checkout review. Review and proving use Devin only. |
+| Implegence PLG Push | Clones `Implegence/plg-push` and installs it for checkout review. Review and proving use Devin only. |
 | `/consult` | Linked from this repo into `~/.claude/skills`, `~/.agents/skills`, `~/.codex/skills` and `~/.cursor/skills` |
 | smart-agents | `operational-lessons` linked the same way; `corpus_search` from the Claude plugin (`claude plugin install smart-agents@smart-agents`), from smart-agents' `examples/codex-cloud-install.sh` on Codex, or from the Cursor account plugin |
 | Token tracking | Token Monitor's cloud collector, which adds `token-hub-report` as Claude's `Stop` and `SessionEnd` hook; on Codex the same command is also a Codex `Stop` hook |
