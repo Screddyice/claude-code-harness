@@ -17,7 +17,8 @@ never resets), then for every local host (Claude Code, Cursor, Codex):
 - a missing skill is linked into the host's install folder;
 - a stale or broken copy is replaced by a link to the source; a real folder
   is moved to ~/.local/state/skills-sync/backups/<run>/ first;
-- a link left behind by a skill the source deleted is removed.
+- a link left behind by a skill the source deleted is removed, and so is a
+  link into a retired checkout listed in retired_checkouts.
 
 Hosts with no programmatic install (claude.ai, ChatGPT, Claude/Cursor cloud
 environments, the Grok box) are reported with the exact manual step. For
@@ -202,6 +203,19 @@ def source_skills(config, home, host=None):
     return skills
 
 
+def resolved_root(path):
+    path = Path(path)
+    try:
+        return str(path.resolve())
+    except OSError:
+        return str(path.absolute())
+
+
+def under_root(target, root):
+    root = root.rstrip(os.sep)
+    return target == root or target.startswith(root + os.sep)
+
+
 def host_entry(dirs, name):
     """First folder entry for a skill across the folders a host reads."""
     for folder in dirs:
@@ -238,7 +252,8 @@ def check_host(host, skills, home, managed_elsewhere, hashes):
             result["elsewhere"].append(name)
         else:
             result["stale"].append((name, str(entry)))
-    checkouts = [str(Path(s).resolve()) for s in host.get("_source_roots", [])]
+    checkouts = [resolved_root(s) for s in host.get("_source_roots", [])]
+    retired = [resolved_root(s) for s in host.get("_retired_roots", [])]
     for folder in dirs:
         if not folder.is_dir():
             continue
@@ -246,7 +261,11 @@ def check_host(host, skills, home, managed_elsewhere, hashes):
             if entry.name in skills or not entry.is_symlink():
                 continue
             target = os.path.realpath(entry)
-            if not os.path.exists(target) and any(target.startswith(c) for c in checkouts):
+            under_source = any(under_root(target, c) for c in checkouts)
+            under_retired = any(under_root(target, c) for c in retired)
+            # Drop links into a source this config no longer lists, even when the
+            # old checkout is still on disk. Leave unrelated user symlinks alone.
+            if under_retired or (not os.path.exists(target) and under_source):
                 result["orphans"].append(str(entry))
     return result
 
@@ -388,10 +407,11 @@ def run(config, home, apply, pull, notify, as_json):
     managed_elsewhere = config.get("managed_elsewhere", {})
     hashes = {}
     roots = [str(expand(s["checkout"], home)) for s in config["sources"]]
+    retired = [str(expand(p, home)) for p in config.get("retired_checkouts", [])]
     report = {"run": run_id, "sources": sources, "shared_count": len(skills), "blocked": blocked,
               "hosts": [], "plugins": [], "manual": [], "needs_shawn": []}
     for host in config["hosts"]:
-        host = {**host, "_source_roots": roots}
+        host = {**host, "_source_roots": roots, "_retired_roots": retired}
         result = check_host(host, skills, home, managed_elsewhere, hashes)
         if apply:
             result["fixed"] = fix_host(result, skills, home, run_id)

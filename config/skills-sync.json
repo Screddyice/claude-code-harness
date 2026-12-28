@@ -19,6 +19,12 @@
   "exclude": [
     "rs21"
   ],
+  "retired_checkouts": [
+    "~/TeamNebula/teamnebula/repos/tmn-skills-latest",
+    "~/TeamNebula/teamnebula/repos/tmn-skills-main",
+    "~/TeamNebula/teamnebula/repos/tmn-skills",
+    "~/projects/TMN/tmn-skills"
+  ],
   "hosts": [
     {
       "label": "Claude Code",

@@ -34,8 +34,9 @@ repos through a PR. A skill that exists only on one host is left alone and is no
 
    Missing skills are linked to the source checkout, so the next `git pull` updates them. A stale real
    folder is moved to `~/.local/state/skills-sync/backups/<run>/` before it is replaced. Links left by a
-   skill the source deleted are removed. `model-routing` is pinned by `scripts/install-model-routing.py`,
-   so it is only reported.
+   skill the source deleted are removed, and so are links into a checkout listed in
+   `retired_checkouts`. Unrelated user symlinks stay. `model-routing` is pinned by
+   `scripts/install-model-routing.py`, so it is only reported.
 4. Plugins: the installed `smart-agents@smart-agents` version is compared with the repo's
    `.claude-plugin/plugin.json`.
 5. Hosts with no install API are reported with the exact step:

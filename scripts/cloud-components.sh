@@ -4,6 +4,8 @@
 #
 #   bash ~/.local/share/claude-code-harness/scripts/cloud-components.sh claude|codex|cursor [skill ...]
 #
+# 0. Implegence PLG skills and Implegence PLG Push (Devin-only checkout review).
+#    Linear hooks and automatic peer review are not installed.
 # 1. Skills: /consult (this repo) and operational-lessons (smart-agents), linked into
 #    ~/.claude/skills, ~/.agents/skills, ~/.codex/skills and ~/.cursor/skills.
 # 2. smart-agents corpus_search: the Claude plugin when the claude CLI is present; for Codex,
@@ -56,6 +58,33 @@ fetch_pinned() {
   git -C "$dir" config branch.cloud-pin.merge refs/heads/cloud-pin
 }
 
+refresh_shallow_checkout() {
+  # refresh_shallow_checkout <url> <dir>
+  # Clone a missing checkout, or fetch and reset an existing one to origin/HEAD.
+  # Cloud disks reuse ~/.local/share, so a later bootstrap must pick up upstream.
+  local url="$1" dir="$2"
+  if [ ! -d "$dir/.git" ]; then
+    rm -rf "$dir"
+    git clone -q --depth 1 "$url" "$dir" || return 1
+    return 0
+  fi
+  if git -C "$dir" remote get-url origin >/dev/null 2>&1; then
+    git -C "$dir" remote set-url origin "$url" || return 1
+  else
+    git -C "$dir" remote add origin "$url" || return 1
+  fi
+  git -C "$dir" fetch -q --depth 1 origin || return 1
+  if ! git -C "$dir" rev-parse --verify -q origin/HEAD >/dev/null; then
+    git -C "$dir" remote set-head origin --auto >/dev/null 2>&1 || true
+  fi
+  if git -C "$dir" rev-parse --verify -q origin/HEAD >/dev/null; then
+    git -C "$dir" checkout -q --detach origin/HEAD || return 1
+    git -C "$dir" reset -q --hard origin/HEAD || return 1
+  else
+    git -C "$dir" reset -q --hard FETCH_HEAD || return 1
+  fi
+}
+
 writable_target() {
   # True when this user can write the path: the path itself if it exists, else its parent.
   if [ -e "$1" ]; then [ -w "$1" ]; else [ -w "$(dirname "$1")" ]; fi
@@ -81,6 +110,32 @@ prepare_token_paths() {
     && sudo -n touch "$report" \
     && sudo -n chown "$owner" "$report"
 }
+
+# 0. Implegence PLG skills and the Implegence PLG Push checkout tool.
+# Linear hooks and automatic peer review are not installed. Checkout review uses Devin only.
+# Tests set CLOUD_SKIP_PLG=1, or point PLG_SKILLS_REPO / PLG_PUSH_REPO at local stand-ins.
+if [ "${CLOUD_SKIP_PLG:-}" != 1 ]; then
+  plg_skills="$share/plgos-skills"
+  plg_skills_repo="${PLG_SKILLS_REPO:-https://github.com/Implegence/plgos-skills.git}"
+  if ! refresh_shallow_checkout "$plg_skills_repo" "$plg_skills"; then
+    step_failed plgos-skills-clone
+  elif [ -x "$plg_skills/install.sh" ]; then
+    for d in "${skill_dirs[@]}"; do
+      SKILLS_DIR="$d" bash "$plg_skills/install.sh" >/dev/null || step_failed plgos-skills-install
+    done
+  else
+    step_failed plgos-skills-install
+  fi
+
+  plg_push="$share/plg-push"
+  plg_push_repo="${PLG_PUSH_REPO:-${PLG_CMEM_PUSH_REPO:-https://github.com/Implegence/plg-push.git}}"
+  if ! refresh_shallow_checkout "$plg_push_repo" "$plg_push"; then
+    step_failed plg-push-clone
+  elif [ -d "$plg_push/.git" ]; then
+    PYTHONPATH="$plg_push/src" python3 -m cmem_push install --source "$plg_push" >/dev/null \
+      || step_failed plg-push-install
+  fi
+fi
 
 # 1. Skills: /consult and any extra names given after the host, from this checkout.
 for name in consult "${@:2}"; do

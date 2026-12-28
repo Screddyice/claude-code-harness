@@ -539,7 +539,9 @@ def compose_message(report: Report) -> str:
         pulled = f"I pulled the latest for {plain_join(updated)} and refreshed the installs."
         pulled_short = f"I pulled the latest for {plain_join(updated)}."
     else:
-        pulled = "All four already matched the latest main, so nothing needed a pull."
+        count_words = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five"}
+        counted = count_words.get(len(UPDATE_REPOS), str(len(UPDATE_REPOS)))
+        pulled = f"All {counted} already matched the latest main, so nothing needed a pull."
         pulled_short = "Nothing needed a pull."
     verified = ""
     if report.routing_ok and report.grok_ok:

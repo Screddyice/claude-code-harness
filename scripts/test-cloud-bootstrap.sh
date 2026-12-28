@@ -53,6 +53,7 @@ export TOKEN_MONITOR_COMMIT=test-pin
 export TOKEN_MONITOR_INSTALL_DIR="$tmp/opt/token-monitor" TOKEN_MONITOR_REPORT="$tmp/opt/bin/token-hub-report"
 mkdir -p "$tmp/opt/bin"
 export CLOUD_SKIP_PLUGINS=1
+export CLOUD_SKIP_PLG=1
 
 export HOME="$tmp/home"
 mkdir -p "$HOME/.claude"
@@ -173,5 +174,55 @@ grep -q '^half$' "$tmp/broken.md" || fail "broken file was changed"
 if bash "$repo/scripts/cloud-bootstrap.sh" no-such-skill >/dev/null 2>&1; then
   fail "unknown skill did not fail"
 fi
+
+# PLG skills and Implegence PLG Push install from local stand-ins, with no Linear or review hook.
+plg="$tmp/plgos-skills"
+mkdir -p "$plg/skills/plg-lin"
+printf -- '---\nname: plg-lin\n---\n' > "$plg/skills/plg-lin/SKILL.md"
+cat > "$plg/install.sh" <<'PLG'
+#!/usr/bin/env bash
+set -euo pipefail
+dest="${SKILLS_DIR:?}"
+root="$(cd "$(dirname "$0")" && pwd)"
+mkdir -p "$dest"
+for skill in "$root"/skills/*; do
+  [ -f "$skill/SKILL.md" ] || continue
+  ln -sfn "$skill" "$dest/$(basename "$skill")"
+done
+PLG
+chmod +x "$plg/install.sh"
+git -C "$plg" init -q -b main
+git -C "$plg" add -A
+commit_all "$plg" -m plg
+push="$tmp/plg-push"
+mkdir -p "$push/src/cmem_push"
+printf 'import sys\nsys.exit(0)\n' > "$push/src/cmem_push/__main__.py"
+git -C "$push" init -q -b main
+git -C "$push" add -A
+commit_all "$push" -m push
+CLOUD_SKIP_PLG='' PLG_SKILLS_REPO="$plg" PLG_PUSH_REPO="$push" \
+  bash "$components" claude >"$tmp/out" 2>&1 || fail "PLG install failed: $(cat "$tmp/out")"
+[ -L "$HOME/.claude/skills/plg-lin" ] || fail "plg-lin not linked"
+[ -d "$HOME/.local/share/plg-push/.git" ] || fail "Implegence PLG Push not cloned"
+if grep -R -q 'linear' "$HOME/.claude/settings.json" "$HOME/.codex/hooks.json" 2>/dev/null; then
+  fail "a Linear hook was installed"
+fi
+
+# A reused cloud disk must refresh the existing PLG checkouts before reinstalling.
+mkdir -p "$plg/skills/plg-consult"
+printf -- '---\nname: plg-consult\n---\n' > "$plg/skills/plg-consult/SKILL.md"
+git -C "$plg" add -A
+commit_all "$plg" -m plg-update
+printf 'updated\n' > "$push/UPDATED"
+git -C "$push" add -A
+commit_all "$push" -m push-update
+CLOUD_SKIP_PLG='' PLG_SKILLS_REPO="$plg" PLG_PUSH_REPO="$push" \
+  bash "$components" claude >"$tmp/out" 2>&1 || fail "PLG refresh failed: $(cat "$tmp/out")"
+[ -L "$HOME/.claude/skills/plg-consult" ] || fail "refreshed PLG skills were not installed"
+[ "$(git -C "$HOME/.local/share/plgos-skills" rev-parse HEAD)" = "$(git -C "$plg" rev-parse HEAD)" ] \
+  || fail "plgos-skills checkout was not refreshed"
+[ "$(git -C "$HOME/.local/share/plg-push" rev-parse HEAD)" = "$(git -C "$push" rev-parse HEAD)" ] \
+  || fail "plg-push checkout was not refreshed"
+[ -f "$HOME/.local/share/plg-push/UPDATED" ] || fail "plg-push refresh left the first clone in place"
 
 echo "OK test-cloud-bootstrap"
