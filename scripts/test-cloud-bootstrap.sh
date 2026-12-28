@@ -183,8 +183,12 @@ cat > "$plg/install.sh" <<'PLG'
 #!/usr/bin/env bash
 set -euo pipefail
 dest="${SKILLS_DIR:?}"
+root="$(cd "$(dirname "$0")" && pwd)"
 mkdir -p "$dest"
-ln -sfn "$(cd "$(dirname "$0")" && pwd)/skills/plg-lin" "$dest/plg-lin"
+for skill in "$root"/skills/*; do
+  [ -f "$skill/SKILL.md" ] || continue
+  ln -sfn "$skill" "$dest/$(basename "$skill")"
+done
 PLG
 chmod +x "$plg/install.sh"
 git -C "$plg" init -q -b main
@@ -203,5 +207,22 @@ CLOUD_SKIP_PLG='' PLG_SKILLS_REPO="$plg" PLG_PUSH_REPO="$push" \
 if grep -R -q 'linear' "$HOME/.claude/settings.json" "$HOME/.codex/hooks.json" 2>/dev/null; then
   fail "a Linear hook was installed"
 fi
+
+# A reused cloud disk must refresh the existing PLG checkouts before reinstalling.
+mkdir -p "$plg/skills/plg-consult"
+printf -- '---\nname: plg-consult\n---\n' > "$plg/skills/plg-consult/SKILL.md"
+git -C "$plg" add -A
+commit_all "$plg" -m plg-update
+printf 'updated\n' > "$push/UPDATED"
+git -C "$push" add -A
+commit_all "$push" -m push-update
+CLOUD_SKIP_PLG='' PLG_SKILLS_REPO="$plg" PLG_PUSH_REPO="$push" \
+  bash "$components" claude >"$tmp/out" 2>&1 || fail "PLG refresh failed: $(cat "$tmp/out")"
+[ -L "$HOME/.claude/skills/plg-consult" ] || fail "refreshed PLG skills were not installed"
+[ "$(git -C "$HOME/.local/share/plgos-skills" rev-parse HEAD)" = "$(git -C "$plg" rev-parse HEAD)" ] \
+  || fail "plgos-skills checkout was not refreshed"
+[ "$(git -C "$HOME/.local/share/plg-push" rev-parse HEAD)" = "$(git -C "$push" rev-parse HEAD)" ] \
+  || fail "plg-push checkout was not refreshed"
+[ -f "$HOME/.local/share/plg-push/UPDATED" ] || fail "plg-push refresh left the first clone in place"
 
 echo "OK test-cloud-bootstrap"

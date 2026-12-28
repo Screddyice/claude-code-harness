@@ -110,6 +110,27 @@ class SkillsSyncTests(unittest.TestCase):
         self.assertFalse((claude / "gone").is_symlink())
         self.assertTrue((claude / "foreign").is_symlink())
 
+    def test_retired_source_links_are_removed_but_unrelated_links_kept(self):
+        retired = self.home / "retired-skills"
+        write_skill(retired / "skills", "tmn-only")
+        self.config["retired_checkouts"] = ["~/retired-skills"]
+        claude = self.home / ".claude/skills"
+        claude.mkdir(parents=True)
+        os.symlink(retired / "skills/tmn-only", claude / "tmn-only")
+        os.symlink(retired / "skills/missing", claude / "tmn-gone")
+        (self.home / "elsewhere").mkdir()
+        write_skill(self.home / "elsewhere", "mine")
+        os.symlink(self.home / "elsewhere/mine", claude / "mine")
+        os.symlink(self.home / "elsewhere/missing", claude / "foreign")
+        _, report = self.run_sync()
+        fixed = self.host(report, "Claude Code")["fixed"]
+        self.assertIn("removed tmn-only", fixed)
+        self.assertIn("removed tmn-gone", fixed)
+        self.assertFalse((claude / "tmn-only").is_symlink())
+        self.assertFalse((claude / "tmn-gone").is_symlink())
+        self.assertTrue((claude / "mine").is_symlink())
+        self.assertTrue((claude / "foreign").is_symlink())
+
     def test_secret_or_personal_detail_holds_a_skill_back(self):
         token = "ghp_" + "A" * 36
         write_skill(self.src / "skills", "leaky", extra={"notes.md": f"token {token}"})

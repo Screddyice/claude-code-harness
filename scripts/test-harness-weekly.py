@@ -169,6 +169,22 @@ check("sample message asks Shawn what to do with the edits", "kept" in msg or "d
 check("sample message stays under the text cap", len(msg) <= hw.MAX_NOTIFY_CHARS, f"len={len(msg)} text={msg}")
 check("redact hides a notify URL token", "<redacted>" in hw.redact("POST http://127.0.0.1:4319/bluebubbles/supersecrettokenvalue/notify"))
 
+# 7b. nothing pulled, but something still needs Shawn: count matches UPDATE_REPOS
+report = hw.Report(
+    repos=[
+        hw.RepoResult("Claude Code harness", Path("/tmp/x"), detail="already up to date"),
+        hw.RepoResult("smart-agents", Path("/tmp/y"), detail="already up to date"),
+        hw.RepoResult("Codex harness", Path("/tmp/z"), detail="already up to date"),
+    ],
+    routing_ok=True,
+    grok_ok=True,
+    missing_keys=["API_TOKEN"],
+)
+msg = hw.compose_message(report)
+check("unpulled summary counts the current update repos", "All three already matched" in msg, msg)
+check("unpulled summary does not say four", "All four" not in msg, msg)
+check("unpulled summary stays under the text cap", len(msg) <= hw.MAX_NOTIFY_CHARS, f"len={len(msg)} text={msg}")
+
 # 8. message cap trims on a space
 long_needs = ["x" * 200, "y" * 200, "z" * 200]
 report = hw.Report(repos=[], routing_ok=True, grok_ok=True, missing_keys=[], draft_titles=long_needs)

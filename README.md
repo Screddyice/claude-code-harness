@@ -25,8 +25,10 @@ private organization context, sessions or memory databases.
 No review hook or Linear hook is part of the profile: another model is asked only
 through `/consult` or `/plg-consult`. Cloud bootstrap also installs Implegence
 PLG skills and Implegence PLG Push (`Implegence/plg-push`), whose checkout review uses Devin
-only. An optional copy of the installed browser shim is included; it only runs
-when explicitly registered.
+only. A later bootstrap refreshes those existing checkouts before reinstalling.
+Skill sync also removes leftover links into retired checkouts listed in
+`config/skills-sync.json`. An optional copy of the installed browser shim is
+included; it only runs when explicitly registered.
 
 The remaining sections document optional utilities and historical setup details;
 their presence does not mean the current profile installs them. Retired
