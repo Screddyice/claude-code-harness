@@ -1584,8 +1584,8 @@ bash scripts/audit-stale-instructions.sh
 
 GitHub Actions runs `.github/workflows/ci.yml` on pull requests and on pushes to `main`.
 It has two jobs. The first runs `shellcheck -S warning` over every shell script,
-including the extensionless ones such as `scripts/qwen` and `scripts/gbrowse`. The second
-parses every script, runs `scripts/verify.sh` and both audits, then runs each
+including the extensionless ones such as `scripts/qwen` and `scripts/gbrowse`. The container reads the script list
+from standard input and fails if it checks no files. The second job parses every script, runs `scripts/verify.sh` and both audits, then runs each
 `scripts/test-*` file.
 
 Three tests drive tools that only exist on macOS, so CI skips them and they still need a
